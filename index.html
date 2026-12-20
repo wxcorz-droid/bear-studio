@@ -2,21 +2,88 @@
 <style>
 *{box-sizing:border-box}body{background:#101114;color:#fafafa;margin:auto;max-width:940px;font:16px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:calc(24px + env(safe-area-inset-top)) 20px 100px}button,input,textarea,select{font:inherit;color:inherit;background:#212328;border:none;border-radius:15px;padding:14px;cursor:pointer}button:active{transform:scale(.97)}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}header{margin-bottom:23px}header b{letter-spacing:1px}small,p{color:#aaaeb8;font-size:13px;line-height:1.7}h2{font-size:19px;margin:26px 0 14px}h1{font-size:29px;margin:12px 0}svg{width:24px;height:24px;vertical-align:middle}i{display:inline-grid;place-items:center;background:#d1f99c;color:#131613;border-radius:13px;width:39px;height:39px;margin-right:9px}section,article{background:#1b1d21;border-radius:23px;padding:20px;margin:12px 0}section{position:relative;overflow:hidden;background:linear-gradient(120deg,#dafaab,#a4de91);color:#142319;padding:24px}canvas{position:absolute;right:0;top:0;height:100%;width:56%}section>*:not(canvas){position:relative}section button{background:#142319;color:white;border-radius:40px;padding:11px 18px;margin-top:15px;font-size:14px}section small{color:#39533a}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.tile{text-align:left;padding:17px;background:#1d1f24;border-radius:21px}.tile b,.tile small{display:block}.tile b{margin:15px 0 3px;font-size:17px}.tile i{background:color-mix(in srgb,currentColor 10%,transparent)}nav{position:fixed;bottom:0;left:0;right:0;background:#15161af5;border-top:1px solid #ffffff10;padding:8px 6% calc(8px + env(safe-area-inset-bottom));justify-content:space-evenly}nav button{background:none;color:#9699a4;font-size:12px;padding:3px 25px}nav svg{display:block;margin:0 auto 4px}.active{color:#cafa99}.go{background:#cefa9e;color:#162013;font-weight:bold}input,textarea,select{width:100%;background:#303238;margin:6px 0;min-width:0}button{flex-shrink:0}.full{width:100%;margin-top:10px}.line{border-bottom:1px solid #ffffff12;padding:9px 0;overflow-wrap:anywhere}.line button{background:none;text-align:left;padding:9px}.line button:first-child{flex:1;min-width:0}.center{text-align:center}.big{font-size:48px;font-weight:600;margin:24px 0;font-variant-numeric:tabular-nums}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:26px/1.9 inherit;font-size:26px;line-height:1.9;height:51vh;overflow:auto;padding-bottom:40vh}textarea{height:150px} @media(min-width:690px){.grid{grid-template-columns:repeat(3,1fr)}section{padding:35px}.tile{padding:23px}main{max-width:650px;margin:auto}}
 .dates{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:14px 0;text-align:center}.month{padding:12px;text-align:center}.month .row button{padding:5px 16px;font-size:24px}.date{padding:8px 0 3px;background:transparent;border-radius:12px;font-variant-numeric:tabular-nums}.date div{height:12px;line-height:6px}em{display:inline-block;background:#cefa9e;width:6px;height:6px;border-radius:50%;margin:0 2px}.pending{background:#ffb268}.now{box-shadow:inset 0 0 0 1px #cefa9e;color:#cefa9e}.pick{background:#46593b;color:white}.quick button{flex:1;padding:12px 0}.entry{display:block;text-align:left;width:100%;margin-bottom:8px;overflow-wrap:anywhere}.entry:disabled{opacity:1}.month small{color:#c0c3ca}
+:root{color-scheme:dark;--base:#101116;--panel:#1d1f27;--control:#292c36;--ink:#f6f6fb;--sub:#b3b6c6;--line:#ffffff19;--lime:#bdec87;--violet:#c5a6ff;--orange:#ffb674;--sky:#8acbff;--mint:#65dfcc;--rose:#ff9ec6;--on:#111622;--soft:12%;--strong:22%}
+:root.light{color-scheme:light;--base:#f6f7fb;--panel:#fff;--control:#e9ebf3;--ink:#202331;--sub:#555c70;--line:#20244316;--lime:#477618;--violet:#7542bf;--orange:#a04b06;--sky:#1166ad;--mint:#00756b;--rose:#b62c65;--on:white;--soft:8%;--strong:17%}
+body{background:var(--base);color:var(--ink);accent-color:var(--accent)}
+body, [data-cat="0"]{--accent:var(--lime)}
+[data-cat="1"]{--accent:var(--violet)}[data-cat="2"]{--accent:var(--orange)}[data-cat="3"]{--accent:var(--sky)}[data-cat="4"]{--accent:var(--mint)}[data-cat="5"]{--accent:var(--rose)}
+button,input,textarea,select{background:var(--control);color:var(--ink)}
+nav{background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(18px);border-color:var(--line)}
+nav button{background:none;color:var(--sub)}
+small,p,.month small{color:var(--sub)}
+article,.tile,.chip,.entry,.line[data-cat],header button,.full.row{background:var(--panel);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) var(--strong),var(--panel)),color-mix(in srgb,var(--accent) var(--soft),var(--panel)));border:1px solid color-mix(in srgb,var(--accent) 18%,transparent)}
+article{background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
+.tile b,.tile i,.tile .row small,header b,.big,.active,.now,header button,.chip,.entry,.line[data-cat] button:first-child{color:var(--accent)}
+.tile i{background:color-mix(in srgb,var(--accent) 15%,var(--panel))}
+.tile{min-width:0}.go,header i{background:var(--accent);color:var(--on)}
+header i{vertical-align:middle}header button{padding:10px 12px}header{gap:5px}header b{letter-spacing:0}header .brand{color:var(--ink)}
+#mode{font-size:14px;line-height:22px;color:var(--ink);padding:9px 12px}
+.date{background:none}.now{box-shadow:inset 0 0 0 1px var(--accent)}.pick{background:var(--accent);color:var(--on)}
+em{background:var(--lime)}.pending{background:var(--orange)}.pick em{background:var(--on)}.pick .pending{background:#ff922f;box-shadow:0 0 0 1px #663800}
+.line{border-color:var(--line)}.line[data-cat]{border-radius:15px;margin:8px 0;padding:2px 4px}
+.chip{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:13px;margin:7px 0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.entry,.line button:first-child{display:flex;align-items:center;gap:9px;line-height:1.5;overflow-wrap:anywhere}
+.entry:disabled{color:var(--accent);-webkit-text-fill-color:currentColor}
+.mark{display:inline-grid;place-items:center;border:1.5px solid currentColor;border-radius:50%;width:19px;height:19px;flex:none;font-size:13px}
+.checked .mark{background:var(--accent);color:var(--on);border:none}.checked .label{text-decoration:line-through;color:var(--sub)}
+.symbol{font-size:19px;flex:none}.label{min-width:0;text-align:left}.stats{display:flex;gap:6px;flex-wrap:wrap}.stats .chip{font-size:13px;padding:5px 9px;margin:0}
+section{background:linear-gradient(115deg,#dcffae,#a0e6c7 56%,#9ec9fe)}section button{background:#142319;color:white}
+@media(max-width:400px){body{padding-left:14px;padding-right:14px}header small{font-size:11px}header i{width:32px;height:32px;margin-right:5px}#mode{padding:8px}article{padding:14px}.tile{padding:14px}.month{padding:9px}.line button{padding:8px 5px}.grid{gap:10px}}
+@media(max-width:355px){header small{display:none}}
 </style><header></header><div id="app"></div><nav></nav>
 <script>
 const $=s=>document.querySelector(s),app=$('#app'),names=['个人管理','声乐训练','乐理课堂','英语课堂','体态训练','歌手助手'],colors=['#cafa99','#b9adff','#ffbf85','#90ccff','#84e8d5','#ffaabd'],paths=['M4 5h16v16H4zM8 3v4m8-4v4M4 11h16m-12 4h3','M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4','M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0m11-2a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 6v15','M10 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M3 9l9 2 9-2m-9 2v4l-5 7m5-7 5 7','M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0zM5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8','M3 10l9-7 9 7v11h-7v-7h-4v7H3z','M4 20v-6m8 6V4m8 16V9','M15 5l-7 7 7 7']
 const icon=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[n]+'"/></svg>',esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 let selected='',today;let db=JSON.parse(localStorage.bear1||'{"days":{},"songs":[]}'),page=6,timer,day,d,ctx,idx=0
 function save(){localStorage.bear1=JSON.stringify(db)}
+const systemTheme=matchMedia('(prefers-color-scheme: light)')
+let mode=Number(localStorage.bearTheme||0)
+function theme(){
+ let light=mode===1||(mode===0&&systemTheme.matches)
+ document.documentElement.classList.toggle('light',light)
+ $('meta[name=theme-color]').content=light?'#f6f7fb':'#101116'
+ if($('#mode'))$('#mode').textContent=['◐ 自动','☀️ 白天','🌙 夜间'][mode]
+}
+function switchMode(){mode=(mode+1)%3;localStorage.bearTheme=mode;theme()}
+systemTheme.addEventListener('change',theme)
+const categories=[
+ [3,'🔤',/英语|英文|音标|跟读|自然拼读|单词|口语|外语|听力|词汇|语法|拼写|阅读/],
+ [2,'🎹',/乐理|音程|全音|半音|和弦|听音|视唱|读谱|节奏|拍号|五线谱|识谱|调式/],
+ [5,'🎧',/歌单|歌词|录制|回听|提词|曲目|歌曲|驻唱|演出|录音|排练|演唱|舞台/],
+ [1,'🎤',/声乐|唱歌|练声|哼鸣|颤音|换声|气息|发声|高音|低音|音准|音区|开嗓|热嗓|唇颤|呼吸/],
+ [4,'🕺',/舞蹈|跳舞|kpop|k-pop/i],
+ [4,'💪',/力量|健身|俯卧撑|平板|死虫|深蹲|哑铃|腹肌|引体|核心|卧推/],
+ [4,'🏃',/跑步|快走|有氧|骑行|游泳|运动/],
+ [4,'🧘',/体态|靠墙|拉伸|肩颈|放松|瑜伽|伸展|挺胸|收腹/],
+ [0,'💧',/喝水|饮水|补水/],[0,'🌙',/睡眠|休息|睡觉/],[0,'🥗',/饮食|吃饭|蔬菜|餐/],[0,'📝',/总结|复盘/]
+]
+const leading=/^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic}|\p{Regional_Indicator})*/u
+function plain(s){return s.trim().replace(leading,'').trim()}
+function taskInfo(s){
+ let title=plain(s)||s,emoji=s.trim().match(leading)?.[0]
+ let [id,auto]=categories.find(r=>r[2].test(title))||categories.find(r=>r[1]===emoji)||[0,'📌']
+ return {id,emoji:emoji||auto,title}
+}
+function taskLabel(s,done){
+ let a=taskInfo(s)
+ return (done===undefined?'':'<span class=mark>'+(done?'✓':'')+'</span>')+'<span class=symbol>'+esc(a.emoji)+'</span><span class=label>'+esc(a.title)+'</span>'
+}
+function chip(s){return '<div class=chip data-cat="'+taskInfo(s).id+'">'+taskLabel(s)+'</div>'}
+function sameTask(a,b){return (plain(a)||a).replace(/\s/g,'')===(plain(b)||b).replace(/\s/g,'')}
+
 function render(n=page){
+document.body.dataset.cat=n<6?n:0
+
 clearInterval(timer);page=n;let date=new Date();date.setHours(date.getHours()-4);today=date.toLocaleDateString('sv-SE');day=n===0&&selected?selected:today;d=db.days[day]??={tasks:[],done:[],count:[0,0,0,0,0,0]}
 let info=[d.done.length+' / '+d.tasks.length+' 项完成',d.count[1]+' 次练习',d.count[2]+' 题答对',d.count[3]+' 次跟读',d.count[4]+' 组完成',db.songs.length+' 首歌曲']
-$('header').innerHTML=n==6?'<b><i>'+icon(1)+'</i>熊仔 Studio</b><small>'+date.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})+'</small>':'<button onclick="render(6)">'+icon(8)+'</button><b>'+(names[n]||'日历打卡')+'</b><span style="width:52px"></span>'
+$('header').innerHTML=n==6?'<b class=brand><i>'+icon(1)+'</i>熊仔 Studio</b><small>'+date.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})+'</small>':'<button onclick="render(6)">'+icon(8)+'</button><b>'+(names[n]||'日历打卡')+'</b>'
+$('header').innerHTML+='<button id=mode title="切换外观：自动、白天、夜间" onclick="switchMode()"></button>'
+theme()
 $('nav').innerHTML=[6,5,7].map((v,j)=>'<button class="'+(v==n?'active':'')+'" onclick="render('+v+')">'+icon(v==7?0:v)+['首页','歌单','日历'][j]+'</button>').join('')
 app.innerHTML='<main></main>';let m=$('main')
-if(n==6){selected='';app.innerHTML='<section><canvas width=700 height=420></canvas><small>今日计划　·　'+info[0]+'</small><h1>找到你的节奏</h1><small>从 5 分钟练声开始</small><br><button onclick="render(1)">▶　开始练声</button></section><button class="full row" onclick="importWeek()">导入周计划 <span class=active>＋</span></button><h2>我的空间</h2><div class=grid>'+names.map((a,j)=>'<button class=tile onclick="render('+j+')"><div class=row><i style="color:'+colors[j]+'">'+icon(j)+'</i><small>↗</small></div><b>'+a+'</b><small>'+info[j]+'</small></button>').join('')+'</div>';let c=$('canvas').getContext('2d');for(let j=0;j<55;j++){c.beginPath();for(let x=0;x<701;x+=2)c.lineTo(x,215+Math.pow(x/700,.8)*(165*Math.sin(x/85+j/19)+j*2-54));c.strokeStyle='rgba(24,78,43,'+xOpacity(j)+')';c.lineWidth=2;c.stroke()}return}
+if(n==6){selected='';app.innerHTML='<section><canvas width=700 height=420></canvas><small>今日计划　·　'+info[0]+'</small><h1>找到你的节奏</h1><small>从 5 分钟练声开始</small><br><button onclick="render(1)">▶　开始练声</button></section><button class="full row" onclick="importWeek()">导入周计划 <span class=active>＋</span></button><h2>我的空间</h2><div class=grid>'+names.map((a,j)=>'<button class=tile data-cat="'+j+'" onclick="render('+j+')"><div class=row><i>'+icon(j)+'</i><small>↗</small></div><b>'+a+'</b><small>'+info[j]+'</small></button>').join('')+'</div>';let c=$('canvas').getContext('2d');for(let j=0;j<55;j++){c.beginPath();for(let x=0;x<701;x+=2)c.lineTo(x,215+Math.pow(x/700,.8)*(165*Math.sin(x/85+j/19)+j*2-54));c.strokeStyle='rgba(24,78,43,'+xOpacity(j)+')';c.lineWidth=2;c.stroke()}return}
 m.innerHTML='<p>'+(info[n]||'按练习日汇总 · 凌晨 4 点换日')+'</p>'
-if(n==0)m.innerHTML='<div class=row><input aria-label="计划日期" type=date value="'+day+'" onchange="selected=this.value;render()"><button class=go onclick="importWeek()">导入周计划</button></div><p>'+info[0]+'　<button onclick="selected=today;render()">回到今天</button></p><article>'+d.tasks.map((a,j)=>'<div class="row line"><button onclick="toggle('+j+')" class="'+(d.done.includes(a)?'active':'')+'">'+(d.done.includes(a)?'✓':'○')+'　'+esc(a)+'</button><button aria-label="删除" onclick="removeTask('+j+')">×</button></div>').join('')+'<form class=row onsubmit="event.preventDefault();addTask()"><input maxlength=50 placeholder="添加计划"><button class=go>＋</button></form></article><p>每天凌晨 4 点开启新计划，方便跨夜演出。</p>'
+if(n==0)m.innerHTML='<div class=row><input aria-label="计划日期" type=date value="'+day+'" onchange="selected=this.value;render()"><button class=go onclick="importWeek()">导入周计划</button></div><p>'+info[0]+'　<button onclick="selected=today;render()">回到今天</button></p><article>'+d.tasks.map((a,j)=>'<div class="row line '+(d.done.includes(a)?'checked':'')+'" data-cat="'+taskInfo(a).id+'"><button onclick="toggle('+j+')" class="'+(d.done.includes(a)?'active':'')+'">'+taskLabel(a,d.done.includes(a))+'</button><button aria-label="删除" onclick="removeTask('+j+')">×</button></div>').join('')+'<form class=row onsubmit="event.preventDefault();addTask()"><input maxlength=50 placeholder="添加计划"><button class=go>＋</button></form></article><p>每天凌晨 4 点开启新计划，方便跨夜演出。</p>'
 if(n==1||n==4)clock(n)
 if(n==2)quiz()
 if(n==3)english()
@@ -43,8 +110,8 @@ function calendar(k){
  }
  let quick=['昨天','今天','明天'].map((label,i)=>{let key=shifted(today,i-1);return '<button class="'+(key==k?'go':'')+'" onclick="calendar(\''+key+'\')">'+label+'</button>'}).join('')
  let a=db.days[k]||{tasks:[],done:[],count:[]},stats=a.count.map((v,i)=>v?['','练声 ','乐理答对 ','英语跟读 ','体态训练 '][i]+v+['',' 次',' 题',' 次',' 组'][i]:'').filter(Boolean)
- let tasks=a.tasks.map((task,i)=>{let checked=a.done.includes(task);return '<button class="entry '+(checked?'active':'')+'" onclick="markDay('+i+')" '+(k>today?'disabled':'')+'>'+(checked?'✓　':'○　')+esc(task)+'</button>'}).join('')
- $('main').innerHTML='<div class="row quick">'+quick+'</div><article class=month><div class=row><button aria-label="上个月" onclick="calendar(\''+shifted(first,0,-1)+'\')">‹</button><b>'+month.slice(0,4)+' 年 '+Number(month.slice(5))+' 月</b><button aria-label="下个月" onclick="calendar(\''+next+'\')">›</button></div><div class=dates>'+grid+'</div><small><em></em> 已打卡 '+hits+' 天　　 <em class=pending></em> 有待办 '+planned+' 天</small></article><div class=row><b>'+Number(k.slice(5,7))+' 月 '+Number(k.slice(8))+' 日 · 周'+'日一二三四五六'[new Date(k+'T12:00:00').getDay()]+'</b><button class=active onclick="render(0)">管理计划 ＋</button></div><p>'+ (a.tasks.length?'完成 '+a.done.length+' / '+a.tasks.length+' 项　':'')+stats.join(' · ')+'</p>'+tasks+(!tasks&&!stats.length?'<p>'+(k<today?'当天没有打卡记录':'当天还没有安排')+'</p>':'')+'<small>凌晨 4 点换日 · 记录仅保存在当前浏览器</small>'
+ let tasks=a.tasks.map((task,i)=>{let checked=a.done.includes(task);return '<button data-cat="'+taskInfo(task).id+'" class="entry '+(checked?'checked':'')+'" onclick="markDay('+i+')" '+(k>today?'disabled':'')+'>'+taskLabel(task,checked)+'</button>'}).join('')
+ $('main').innerHTML='<div class="row quick">'+quick+'</div><article class=month><div class=row><button aria-label="上个月" onclick="calendar(\''+shifted(first,0,-1)+'\')">‹</button><b>'+month.slice(0,4)+' 年 '+Number(month.slice(5))+' 月</b><button aria-label="下个月" onclick="calendar(\''+next+'\')">›</button></div><div class=dates>'+grid+'</div><small><em></em> 已打卡 '+hits+' 天　　 <em class=pending></em> 有待办 '+planned+' 天</small></article><div class=row><b>'+Number(k.slice(5,7))+' 月 '+Number(k.slice(8))+' 日 · 周'+'日一二三四五六'[new Date(k+'T12:00:00').getDay()]+'</b><button class=active onclick="render(0)">管理计划 ＋</button></div><p>'+ (a.tasks.length?'完成 '+a.done.length+' / '+a.tasks.length+' 项　':'')+'</p><div class=stats>'+stats.map(chip).join('')+'</div>'+tasks+(!tasks&&!stats.length?'<p>'+(k<today?'当天没有打卡记录':'当天还没有安排')+'</p>':'')+'<small>凌晨 4 点换日 · 记录仅保存在当前浏览器</small>'
 }
 function markDay(i){
  let a=db.days[selected],v=a.tasks[i]
@@ -53,22 +120,22 @@ function markDay(i){
 }
 function importWeek(){
 render(0)
-$('main').innerHTML='<h2>导入周计划</h2><p>粘贴整段计划，每行写日期和训练内容。用分号分隔同一天的多项任务。单独一行日期下也可以列出多行任务。</p><textarea placeholder="2026-12-21 轻声哼鸣 5 分钟；英语跟读 10 分钟"></textarea><div class=row><button onclick="sample()">填入本周示例</button><button class=go onclick="parseWeek()">预览安排</button></div><div id=result></div>'
+$('main').innerHTML='<h2>导入周计划</h2><p>粘贴整段计划，每行写日期和训练内容。用分号分隔同一天的多项任务。预览时自动配色并添加表情，也可以保留你自己的表情。</p><textarea placeholder="2026-12-21 🎤 轻声哼鸣 5 分钟；🔤 英语跟读 10 分钟"></textarea><div class=row><button onclick="sample()">填入本周示例</button><button class=go onclick="parseWeek()">预览安排</button></div><div id=result></div>'
 $('textarea').oninput=()=>$('#result').innerHTML=''
 }
-function sample(){let t=new Date(today+'T12:00:00');t.setDate(t.getDate()-(t.getDay()+6)%7);$('textarea').value=['轻声哼鸣 5 分钟；英语跟读 10 分钟','音程练习 10 题','靠墙站立 1 分钟','练声 5 分钟；整理歌单','英语跟读 10 分钟','复习本周曲目','休息与复盘'].map((v,i)=>{let k=t.toLocaleDateString('sv-SE');t.setDate(t.getDate()+1);return k+' '+v}).join('\n');$('#result').innerHTML=''}
+function sample(){let t=new Date(today+'T12:00:00');t.setDate(t.getDate()-(t.getDay()+6)%7);$('textarea').value=['轻声哼鸣 5 分钟；英语跟读 10 分钟','音程练习 10 题','靠墙站立 1 分钟','练声 5 分钟；整理歌单','英语跟读 10 分钟','复习本周曲目','休息与复盘'].map((v,i)=>{let k=t.toLocaleDateString('sv-SE');t.setDate(t.getDate()+1);return k+' '+v.split('；').map(item=>taskInfo(item).emoji+' '+item).join('；')}).join('\n');$('#result').innerHTML=''}
 function parseWeek(){
 let result=$('#result'),k='',items={},dupes=0,errors=[]
 for(let raw of $('textarea').value.split('\n')){
 let line=raw.trim().replace(/^[-*•]+\s*/,'');if(!line)continue
-let match=line.match(/^(\d{4}-\d{2}-\d{2})(.*)$/)
+line=line.replace(/^📅\s*/,'');let match=line.match(/^(\d{4}-\d{2}-\d{2})(.*)$/)
 if(match){k=match[1];if(new Date(k+'T12:00:00').toLocaleDateString('sv-SE')!==k){errors.push(line);k='';continue}line=match[2].replace(/^\s*(星期[一二三四五六日天]|周[一二三四五六日天])?\s*[:：|]?/,'').trim();items[k]??=[]}
 if(!k){errors.push(line);continue}
-for(let a of line.split(/[;；]/).map(x=>x.trim()).filter(Boolean)){if(items[k].includes(a)||db.days[k]?.tasks.includes(a))dupes++;else items[k].push(a)}
+for(let a of line.split(/[;；]/).map(x=>x.trim()).filter(Boolean)){if(items[k].some(b=>sameTask(a,b))||db.days[k]?.tasks.some(b=>sameTask(a,b)))dupes++;else items[k].push(a)}
 }
 if(errors.length){result.textContent='请检查日期或删除多余文字：'+errors.join('、');return}
 let list=Object.keys(items).sort().filter(k=>items[k].length),total=list.reduce((a,k)=>a+items[k].length,0)
-result.innerHTML='<p>新增 '+total+' 项 · 跳过重复 '+dupes+' 项 · 保留已有计划</p>'+list.map(k=>'<article><b>'+k+'</b><p>'+items[k].map(esc).join('<br>')+'</p></article>').join('')
+result.innerHTML='<p>新增 '+total+' 项 · 跳过重复 '+dupes+' 项 · 保留已有计划</p>'+list.map(k=>'<article><b>'+k+' · 周'+'日一二三四五六'[new Date(k+'T12:00:00').getDay()]+'</b>'+items[k].map(chip).join('')+'</article>').join('')
 if(!total)return
 let b=document.createElement('button');b.className='go full';b.textContent='确认添加 '+total+' 项';result.append(b)
 b.onclick=()=>{for(let key of list){let a=db.days[key]??={tasks:[],done:[],count:[0,0,0,0,0,0]};a.tasks.push(...items[key])}save();selected=list.includes(today)?today:list[0];render(7);$('main').insertAdjacentHTML('afterbegin','<p class=active>已添加 '+list.length+' 天，共 '+total+' 项。切换日期查看。</p>')}
@@ -76,7 +143,7 @@ b.onclick=()=>{for(let key of list){let a=db.days[key]??={tasks:[],done:[],count
 function xOpacity(j){return .18+j/145}
 function toggle(j){if(day>today)return alert("未来的计划到当天再打卡");let a=d.tasks[j];d.done=d.done.includes(a)?d.done.filter(x=>x!=a):d.done.concat(a);save();render()}
 function removeTask(j){let a=d.tasks.splice(j,1)[0];d.done=d.done.filter(x=>x!=a);save();render()}
-function addTask(){let a=$('input').value.trim();if(!a)return;if(d.tasks.includes(a))return alert('已有这项计划');d.tasks.push(a);save();render()}
+function addTask(){let a=$('input').value.trim();if(!a)return;if(d.tasks.some(b=>sameTask(a,b)))return alert('已有这项计划');d.tasks.push(a);save();render()}
 function log(n){d.count[n]++;let a=({1:'练声',3:'复习英语'})[n];if(d.tasks.includes(a)&&!d.done.includes(a))d.done.push(a);save()}
 function tone(f){ctx??=new AudioContext();ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.value=.17;g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.85);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.9)}
 function clock(n){let voice=n==1,sec=voice?300:60,running=false,end
