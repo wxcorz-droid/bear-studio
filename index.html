@@ -58,6 +58,7 @@ section button:not(.growthTap){z-index:2}#growthHint{display:inline-block;font-w
 .recent{padding:13px}.recent .row button{padding:8px 11px;font-size:13px}.week{display:grid;grid-template-columns:repeat(7,1fr);margin-top:10px}.week button{background:none;padding:4px 0;min-width:0}.week span{display:grid;place-items:center;border-radius:50%;width:32px;height:32px;margin:5px auto;background:var(--control);font-size:14px}.week .hit{background:var(--accent);color:var(--on)}
 @media(min-width:700px){.garden{display:flex;align-items:center}.garden svg{width:54%}.level{flex:1}}
 @media(max-width:370px){.week span{width:27px;height:27px}}
+.noteBtn{padding:10px 9px;font-size:14px;color:var(--accent)}#noteText{height:28dvh;line-height:1.6;resize:vertical;cursor:text}.oldNote small{flex:none}.oldNote span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#oldNotes{max-height:23dvh;overflow:auto;margin-bottom:12px}.milestone{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.milestone span{text-align:center;background:var(--control);border-radius:9px;padding:10px 0;font-size:13px}.milestone .earned{color:var(--on);background:var(--accent)}.reward strong,summary{color:var(--accent)}summary{cursor:pointer;font-size:14px}.reward{padding:16px}.reward p{margin:10px 0}details{margin:12px 0}#growthHint{background:#15201cc7;color:white;padding:6px 10px;border-radius:18px}header{flex-wrap:wrap}header:has(.brand){flex-wrap:nowrap}@media(max-width:380px){header:has(.noteBtn) button{padding:8px}header:has(.noteBtn){font-size:14px}}
 </style><header></header><div id="app"></div><nav></nav>
 <script>
 const $=s=>document.querySelector(s),app=$('#app'),names=['个人管理','声乐训练','乐理课堂','英语课堂','体态训练','歌手助手'],colors=['#cafa99','#b9adff','#ffbf85','#90ccff','#84e8d5','#ffaabd'],paths=['M4 5h16v16H4zM8 3v4m8-4v4M4 11h16m-12 4h3','M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4','M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0m11-2a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 6v15','M10 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M3 9l9 2 9-2m-9 2v4l-5 7m5-7 5 7','M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0zM5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8','M3 10l9-7 9 7v11h-7v-7h-4v7H3z','M4 20v-6m8 6V4m8 16V9','M15 5l-7 7 7 7']
@@ -318,10 +319,70 @@ function progressDays(){
  for(let [k,a] of Object.entries(db.days))if(k<=today&&(a.done.length||a.count.some(Boolean)))out.add(k)
  return out
 }
+function notebook(id){
+ if(session)return
+ let prefix='bearNote.'+id+'.',key=today
+ let box=document.createElement('dialog')
+ box.innerHTML='<div class=row><b>'+names[id]+' · 备注</b><button id=closeNote>完成</button></div><div class=row><input aria-label="笔记日期" type=date id=noteDay><button id=noteNow>今天</button></div><textarea aria-label="项目笔记" id=noteText placeholder="写下今天的心得、灵感或下次想练的内容…"></textarea><div class=row><small id=noteHint role=status></small><button class=go id=saveNote>保存笔记</button></div><div id=oldNotes></div><small>笔记仅保存在此浏览器，不计入打卡。</small>'
+ document.body.append(box)
+ let input=$('#noteText'),hint=$('#noteHint'),list=$('#oldNotes'),date=$('#noteDay'),dirty=false
+ function historyList(){
+ list.replaceChildren()
+ for(let k of Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort().reverse()){
+ let day=k.slice(prefix.length),b=document.createElement('button')
+ b.className='row full oldNote';b.innerHTML='<small></small><span></span>';b.firstChild.textContent=day;b.lastChild.textContent=localStorage.getItem(k).trim()
+ b.onclick=()=>open(day);list.append(b)
+ }
+ }
+ function write(){
+ try{
+ if(input.value.trim())localStorage.setItem(prefix+key,input.value)
+ else localStorage.removeItem(prefix+key)
+ dirty=false;hint.textContent=input.value.trim()?'已保存到本机':'空白笔记不保留';historyList();return true
+ }catch{hint.textContent='保存失败，请先复制内容备份';return false}
+ }
+ function open(day){
+ if(!day||dirty&&!write()){date.value=key;return}
+ key=day;date.value=day;input.value=localStorage.getItem(prefix+key)||'';hint.textContent=input.value?'已保存到本机':'输入即自动保存'
+ }
+ input.oninput=()=>{dirty=true;write()}
+ date.onchange=()=>open(date.value);$('#noteNow').onclick=()=>open(today)
+ $('#saveNote').onclick=write
+ $('#closeNote').onclick=()=>{if(!dirty||write())box.close()}
+ box.oncancel=e=>{if(dirty&&!write())e.preventDefault()}
+ box.onclose=()=>box.remove()
+ open(key);historyList();box.showModal()
+}
+function rewards(){
+ const days=progressDays(),clips={},scores={},bonus={}
+ for(let t of takes)clips[t[0]]=(clips[t[0]]||0)+1
+ let last='',run=0,best=0,base=0,gifts=0
+ for(let k of [...days].sort()){
+ let a=db.days[k],tasks=a?.tasks.length||0,done=a?.done.length||0
+ let training=(a?.count||[]).reduce((x,y)=>x+y,0)+(clips[k]||0)
+ let pts=tasks?Math.max(1,Math.min(done===tasks?10:9,Math.round(10*done/tasks))):Math.min(10,2*training)
+ scores[k]=pts;base+=pts
+ run=last&&shifted(last,1)===k?run+1:1
+ last=k;best=Math.max(best,run)
+ let gift=run%7===3?5:run%7===0?15:0
+ if(gift){bonus[k]=gift;gifts+=gift}
+ }
+ let streak=last===today||last===shifted(today,-1)?run:0
+ return {days,scores,bonus,best,streak,base,gifts,xp:base+gifts}
+}
 function coverStats(){
  let el=$('#growthHint');if(!el)return
- let days=progressDays()
- el.textContent='我的成长  ·  '+days.size+' 天  '+(days.has(today)?'✓':'')+'  ›'
+ let r=rewards()
+ el.textContent='🔥 连续 '+r.streak+' 天　·　今日 '+(r.scores[today]||0)+'/10 分'
+ let heading=$('section h1')
+ if(heading)heading.textContent='我的成长  ›'
+}
+function bonusPanel(r){
+ let phase=r.streak%7,earned=r.bonus[today]||0
+ let title=earned?'🎁 今日额外 +'+earned+' XP':'🎁 连续打卡奖励'
+ let log=Object.entries(r.bonus).reverse().map(([k,v])=>'<p>'+k+'　连续 '+(v===5?3:7)+' 天奖励　+'+v+' XP</p>').join('')
+ return '<article class=reward><div class=row><b>'+title+'</b><small>累计 +'+r.gifts+' XP</small></div><p>今日得分 <strong>'+(r.scores[today]||0)+' / 10</strong>　今日经验 +'+((r.scores[today]||0)+earned)+' XP</p><div class=milestone>'+Array.from({length:7},(_,i)=>'<span class="'+(i<phase||r.streak&&phase===0&&daysToday()?'earned':'')+'">'+(i===2?'+5':i===6?'+15':i+1)+'</span>').join('')+'</div><p>再打卡 '+(phase<3?3-phase:7-phase)+' 天可领 +'+(phase<3?5:15)+' XP</p>'+(log?'<details><summary>奖励记录</summary>'+log+'</details>':'')+'</article>'
+ function daysToday(){return r.days.has(today)}
 }
 function illustration(style,n){
  const lit=n%7,lv=Math.floor(n/7)+1
@@ -365,19 +426,17 @@ function illustration(style,n){
 function setLook(i){look=i;localStorage.bearLook=i;growth()}
 function openDay(k){selected=k;render(7)}
 function growth(){
- let days=progressDays(),total=days.size,lv=Math.floor(total/7)+1,part=total%7,streak=0,best=0,run=0,last=''
- let start=days.has(today)?today:shifted(today,-1)
- while(days.has(shifted(start,-streak)))streak++
- for(let k of [...days].sort()){run=last&&shifted(last,1)===k?run+1:1;best=Math.max(best,run);last=k}
+ let r=rewards(),{days,streak,best,xp}=r,total=days.size,lv=Math.floor(xp/70)+1,part=xp%70
  let week=Array.from({length:7},(_,i)=>shifted(today,i-6)),active=week.filter(k=>days.has(k)).length
- let text=['再浇灌 '+(7-part)+' 天，成长树升到下一级','再点亮 '+(7-part)+' 颗星，完成下一组星座','再练 '+(7-part)+' 天，收藏下一张唱片'][look]
+ let text=part+' / 70 XP · 距升级还差 '+(70-part)+' XP'
  let m=$('main')
  m.innerHTML='<div class="row styles">'+looks.map((s,i)=>'<button aria-pressed="'+(i===look)+'" onclick="setLook('+i+')">'+s+'</button>').join('')+'</div>'+
- '<div class=garden style="--glow:'+inks[look]+'">'+illustration(look,total)+'<div class=level><div class=row><b>Lv. '+lv+'　'+looks[look]+'</b><span>累计 '+total+' 天</span></div><div class=segments>'+Array.from({length:7},(_,i)=>'<i class="'+(i<part?'filled':'')+'"></i>').join('')+'</div><small>'+text+'</small></div></div>'+
- '<div class="row records">'+[[streak,'当前连续'],[best,'最长连续'],[active,'近 7 天']].map(([v,t])=>'<div><b>'+v+' <small>天</small></b><small>'+t+'</small></div>').join('')+'</div>'+
- '<article class=recent><div class=row><b>最近一周</b><button class=active onclick="openDay(today)">查看月历 ›</button></div><div class=week>'+week.map(k=>'<button onclick="openDay(\''+k+'\')" aria-label="'+k+(days.has(k)?' 已打卡':' 未打卡')+'"><small>'+(k===today?'今天':'周'+'日一二三四五六'[new Date(k+'T12:00:00').getDay()])+'</small><span class="'+(days.has(k)?'hit':'')+'">'+(days.has(k)?'✓':Number(k.slice(-2)))+'</span></button>').join('')+'</div></article>'+
+ '<div class=garden style="--glow:'+inks[look]+'">'+illustration(look,Math.floor(xp/10))+'<div class=level><div class=row><b>Lv. '+lv+'　'+looks[look]+'</b><span>累计 '+total+' 天</span></div><div class=segments>'+Array.from({length:7},(_,i)=>'<i style="background:linear-gradient(to right,var(--glow) '+Math.max(0,Math.min(100,(part-10*i)*10))+'%,#383e49 0)"></i>').join('')+'</div><small>'+text+'</small></div></div>'+
+ bonusPanel(r)+'<div class="row records">'+[[streak,'当前连续'],[best,'最长连续'],[active,'近 7 天']].map(([v,t])=>'<div><b>'+v+' <small>天</small></b><small>'+t+'</small></div>').join('')+'</div>'+
+ '<article class=recent><div class=row><b>近 7 天得分</b><button class=active onclick="openDay(today)">查看月历 ›</button></div><div class=week>'+week.map(k=>'<button onclick="openDay(\''+k+'\')" aria-label="'+k+(days.has(k)?' 已打卡':' 未打卡')+'"><small>'+(k===today?'今天':'周'+'日一二三四五六'[new Date(k+'T12:00:00').getDay()])+'</small><span class="'+(days.has(k)?'hit':'')+'">'+(r.scores[k]||0)+'</span></button>').join('')+'</div></article>'+
  '<button class="full go" onclick="openDay(today)">'+(days.has(today)?'✓ 今天已打卡 · 查看记录':'去完成今天的打卡')+'</button>'+
- '<p>每天完成一项计划、一次应用内练习或保存录音，就能累积 1 天。每满 7 天升一级，中断不会扣等级。凌晨 4 点换日，补签和撤销会同步更新。</p>'
+ '<p>总经验 '+xp+' XP ＝ 每日得分 '+r.base+' ＋ 连签奖励 '+r.gifts+'。每 70 XP 升一级。</p><details><summary>计分说明</summary><p>有计划时，按已完成比例乘 10 四舍五入。有打卡或练习至少 1 分，未全部完成最多 9 分。无计划时，每次计时练习、乐理答对一题、英语跟读或保存录音各 2 分。每天最多 10 分。</p><p>每连续 7 天为一轮，第 3 天额外 +5 XP，第 7 天额外 +15 XP。断签只重置连续天数。按凌晨 4 点换日，修改计划、补签和撤销会重新计算得分与奖励。</p></details>'
+
 }
 
 function render(n=page){
@@ -389,6 +448,7 @@ document.body.dataset.cat=n<6?n:0
 clearInterval(timer);page=n;let date=new Date();date.setHours(date.getHours()-4);today=date.toLocaleDateString('sv-SE');day=n===0&&selected?selected:today;d=db.days[day]??={tasks:[],done:[],count:[0,0,0,0,0,0]}
 let info=[d.done.length+' / '+d.tasks.length+' 项完成',d.count[1]+' 次练习',d.count[2]+' 题答对',d.count[3]+' 次跟读',d.count[4]+' 组完成',db.songs.length+' 首歌曲']
 $('header').innerHTML=n==6?'<b class=brand><i>'+icon(1)+'</i>熊仔 Studio</b><small>'+date.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})+'</small>':'<button onclick="render(6)">'+icon(8)+'</button><b>'+(names[n]||(n===8?'我的成长':'日历打卡'))+'</b>'
+if(n<6)$('header').innerHTML+='<button class=noteBtn onclick="notebook('+n+')">✎ 备注</button>'
 $('header').innerHTML+='<button id=mode title="切换外观：自动、白天、夜间" onclick="switchMode()"></button>'
 theme()
 $('nav').innerHTML=[6,5,7].map((v,j)=>'<button class="'+(v==n?'active':'')+'" onclick="render('+v+')">'+icon(v==7?0:v)+['首页','歌手助手','日历'][j]+'</button>').join('')
@@ -424,9 +484,10 @@ function calendar(k){
  }
  let quick=['昨天','今天','明天'].map((label,i)=>{let key=shifted(today,i-1);return '<button class="'+(key==k?'go':'')+'" onclick="calendar(\''+key+'\')">'+label+'</button>'}).join('')
  let a=db.days[k]||{tasks:[],done:[],count:[]},stats=a.count.map((v,i)=>v?['','练声 ','乐理答对 ','英语跟读 ','体态训练 '][i]+v+['',' 次',' 题',' 次',' 组'][i]:'').filter(Boolean)
+ let rating=rewards()
  let clips=takes.filter(v=>v[0]===k)
  let tasks=a.tasks.map((task,i)=>{let checked=a.done.includes(task);return '<button data-cat="'+taskInfo(task).id+'" class="entry '+(checked?'checked':'')+'" onclick="markDay('+i+')" '+(k>today?'disabled':'')+'>'+taskLabel(task,checked)+'</button>'}).join('')
- $('main').innerHTML='<div class="row quick">'+quick+'</div><article class=month><div class=row><button aria-label="上个月" onclick="calendar(\''+shifted(first,0,-1)+'\')">‹</button><b>'+month.slice(0,4)+' 年 '+Number(month.slice(5))+' 月</b><button aria-label="下个月" onclick="calendar(\''+next+'\')">›</button></div><div class=dates>'+grid+'</div><small><em></em> 已打卡 '+hits+' 天　　 <em class=pending></em> 有待办 '+planned+' 天</small></article><div class=row><b>'+Number(k.slice(5,7))+' 月 '+Number(k.slice(8))+' 日 · 周'+'日一二三四五六'[new Date(k+'T12:00:00').getDay()]+'</b><button class=active onclick="render(0)">管理计划 ＋</button></div><p>'+ (a.tasks.length?'完成 '+a.done.length+' / '+a.tasks.length+' 项　':'')+'</p><div class=stats>'+stats.map(chip).join('')+'</div>'+(clips.length?'<button class="full recordLink" id=listenDay>🎙️ 回听当天录音 · '+clips.length+' 条</button>':'')+tasks+(!clips.length&&!tasks&&!stats.length?'<p>'+(k<today?'当天没有打卡记录':'当天还没有安排')+'</p>':'')+'<small>凌晨 4 点换日 · 记录仅保存在当前浏览器</small>'
+ $('main').innerHTML='<div class="row quick">'+quick+'</div><article class=month><div class=row><button aria-label="上个月" onclick="calendar(\''+shifted(first,0,-1)+'\')">‹</button><b>'+month.slice(0,4)+' 年 '+Number(month.slice(5))+' 月</b><button aria-label="下个月" onclick="calendar(\''+next+'\')">›</button></div><div class=dates>'+grid+'</div><small><em></em> 已打卡 '+hits+' 天　　 <em class=pending></em> 有待办 '+planned+' 天</small></article><div class=row><b>'+Number(k.slice(5,7))+' 月 '+Number(k.slice(8))+' 日 · 周'+'日一二三四五六'[new Date(k+'T12:00:00').getDay()]+'</b><button class=active onclick="render(0)">管理计划 ＋</button></div><p>'+(k<=today?'得分 '+(rating.scores[k]||0)+'/10　'+(rating.bonus[k]?'🎁 +'+rating.bonus[k]+' XP　':''):'')+(a.tasks.length?'完成 '+a.done.length+' / '+a.tasks.length+' 项　':'')+'</p><div class=stats>'+stats.map(chip).join('')+'</div>'+(clips.length?'<button class="full recordLink" id=listenDay>🎙️ 回听当天录音 · '+clips.length+' 条</button>':'')+tasks+(!clips.length&&!tasks&&!stats.length?'<p>'+(k<today?'当天没有打卡记录':'当天还没有安排')+'</p>':'')+'<small>凌晨 4 点换日 · 记录仅保存在当前浏览器</small>'
  if(clips.length)$('#listenDay').onclick=()=>studio(k)
 }
 function markDay(i){
