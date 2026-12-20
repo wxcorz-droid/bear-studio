@@ -1,6 +1,7 @@
 <!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=apple-mobile-web-app-capable content=yes><meta name=theme-color content="#101114"><title>熊仔 Studio</title><link rel=apple-touch-icon href=icon.png>
 <style>
 *{box-sizing:border-box}body{background:#101114;color:#fafafa;margin:auto;max-width:940px;font:16px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:calc(24px + env(safe-area-inset-top)) 20px 100px}button,input,textarea,select{font:inherit;color:inherit;background:#212328;border:none;border-radius:15px;padding:14px;cursor:pointer}button:active{transform:scale(.97)}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}header{margin-bottom:23px}header b{letter-spacing:1px}small,p{color:#aaaeb8;font-size:13px;line-height:1.7}h2{font-size:19px;margin:26px 0 14px}h1{font-size:29px;margin:12px 0}svg{width:24px;height:24px;vertical-align:middle}i{display:inline-grid;place-items:center;background:#d1f99c;color:#131613;border-radius:13px;width:39px;height:39px;margin-right:9px}section,article{background:#1b1d21;border-radius:23px;padding:20px;margin:12px 0}section{position:relative;overflow:hidden;background:linear-gradient(120deg,#dafaab,#a4de91);color:#142319;padding:24px}canvas{position:absolute;right:0;top:0;height:100%;width:56%}section>*:not(canvas){position:relative}section button{background:#142319;color:white;border-radius:40px;padding:11px 18px;margin-top:15px;font-size:14px}section small{color:#39533a}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.tile{text-align:left;padding:17px;background:#1d1f24;border-radius:21px}.tile b,.tile small{display:block}.tile b{margin:15px 0 3px;font-size:17px}.tile i{background:color-mix(in srgb,currentColor 10%,transparent)}nav{position:fixed;bottom:0;left:0;right:0;background:#15161af5;border-top:1px solid #ffffff10;padding:8px 6% calc(8px + env(safe-area-inset-bottom));justify-content:space-evenly}nav button{background:none;color:#9699a4;font-size:12px;padding:3px 25px}nav svg{display:block;margin:0 auto 4px}.active{color:#cafa99}.go{background:#cefa9e;color:#162013;font-weight:bold}input,textarea,select{width:100%;background:#303238;margin:6px 0;min-width:0}button{flex-shrink:0}.full{width:100%;margin-top:10px}.line{border-bottom:1px solid #ffffff12;padding:9px 0;overflow-wrap:anywhere}.line button{background:none;text-align:left;padding:9px}.line button:first-child{flex:1;min-width:0}.center{text-align:center}.big{font-size:48px;font-weight:600;margin:24px 0;font-variant-numeric:tabular-nums}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:26px/1.9 inherit;font-size:26px;line-height:1.9;height:51vh;overflow:auto;padding-bottom:40vh}textarea{height:150px} @media(min-width:690px){.grid{grid-template-columns:repeat(3,1fr)}section{padding:35px}.tile{padding:23px}main{max-width:650px;margin:auto}}
+.dates{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:14px 0;text-align:center}.month{padding:12px;text-align:center}.month .row button{padding:5px 16px;font-size:24px}.date{padding:8px 0 3px;background:transparent;border-radius:12px;font-variant-numeric:tabular-nums}.date div{height:12px;line-height:6px}em{display:inline-block;background:#cefa9e;width:6px;height:6px;border-radius:50%;margin:0 2px}.pending{background:#ffb268}.now{box-shadow:inset 0 0 0 1px #cefa9e;color:#cefa9e}.pick{background:#46593b;color:white}.quick button{flex:1;padding:12px 0}.entry{display:block;text-align:left;width:100%;margin-bottom:8px;overflow-wrap:anywhere}.entry:disabled{opacity:1}.month small{color:#c0c3ca}
 </style><header></header><div id="app"></div><nav></nav>
 <script>
 const $=s=>document.querySelector(s),app=$('#app'),names=['个人管理','声乐训练','乐理课堂','英语课堂','体态训练','歌手助手'],colors=['#cafa99','#b9adff','#ffbf85','#90ccff','#84e8d5','#ffaabd'],paths=['M4 5h16v16H4zM8 3v4m8-4v4M4 11h16m-12 4h3','M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4','M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0m11-2a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 6v15','M10 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M3 9l9 2 9-2m-9 2v4l-5 7m5-7 5 7','M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0zM5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8','M3 10l9-7 9 7v11h-7v-7h-4v7H3z','M4 20v-6m8 6V4m8 16V9','M15 5l-7 7 7 7']
@@ -10,8 +11,8 @@ function save(){localStorage.bear1=JSON.stringify(db)}
 function render(n=page){
 clearInterval(timer);page=n;let date=new Date();date.setHours(date.getHours()-4);today=date.toLocaleDateString('sv-SE');day=n===0&&selected?selected:today;d=db.days[day]??={tasks:[],done:[],count:[0,0,0,0,0,0]}
 let info=[d.done.length+' / '+d.tasks.length+' 项完成',d.count[1]+' 次练习',d.count[2]+' 题答对',d.count[3]+' 次跟读',d.count[4]+' 组完成',db.songs.length+' 首歌曲']
-$('header').innerHTML=n==6?'<b><i>'+icon(1)+'</i>熊仔 Studio</b><small>'+date.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})+'</small>':'<button onclick="render(6)">'+icon(8)+'</button><b>'+(names[n]||'练习记录')+'</b><span style="width:52px"></span>'
-$('nav').innerHTML=[6,5,7].map((v,j)=>'<button class="'+(v==n?'active':'')+'" onclick="render('+v+')">'+icon(v)+['首页','歌单','记录'][j]+'</button>').join('')
+$('header').innerHTML=n==6?'<b><i>'+icon(1)+'</i>熊仔 Studio</b><small>'+date.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})+'</small>':'<button onclick="render(6)">'+icon(8)+'</button><b>'+(names[n]||'日历打卡')+'</b><span style="width:52px"></span>'
+$('nav').innerHTML=[6,5,7].map((v,j)=>'<button class="'+(v==n?'active':'')+'" onclick="render('+v+')">'+icon(v==7?0:v)+['首页','歌单','日历'][j]+'</button>').join('')
 app.innerHTML='<main></main>';let m=$('main')
 if(n==6){selected='';app.innerHTML='<section><canvas width=700 height=420></canvas><small>今日计划　·　'+info[0]+'</small><h1>找到你的节奏</h1><small>从 5 分钟练声开始</small><br><button onclick="render(1)">▶　开始练声</button></section><button class="full row" onclick="importWeek()">导入周计划 <span class=active>＋</span></button><h2>我的空间</h2><div class=grid>'+names.map((a,j)=>'<button class=tile onclick="render('+j+')"><div class=row><i style="color:'+colors[j]+'">'+icon(j)+'</i><small>↗</small></div><b>'+a+'</b><small>'+info[j]+'</small></button>').join('')+'</div>';let c=$('canvas').getContext('2d');for(let j=0;j<55;j++){c.beginPath();for(let x=0;x<701;x+=2)c.lineTo(x,215+Math.pow(x/700,.8)*(165*Math.sin(x/85+j/19)+j*2-54));c.strokeStyle='rgba(24,78,43,'+xOpacity(j)+')';c.lineWidth=2;c.stroke()}return}
 m.innerHTML='<p>'+(info[n]||'按练习日汇总 · 凌晨 4 点换日')+'</p>'
@@ -20,7 +21,35 @@ if(n==1||n==4)clock(n)
 if(n==2)quiz()
 if(n==3)english()
 if(n==5)songs()
-if(n==7){for(let k of Object.keys(db.days).filter(x=>x<=today).sort().reverse()){let a=db.days[k];m.innerHTML+='<article><b>'+k+'</b><p>计划 '+a.done.length+'/'+a.tasks.length+'　练声 '+a.count[1]+' 次　乐理 '+a.count[2]+' 题<br>跟读 '+a.count[3]+' 次　体态 '+a.count[4]+' 组</p>'+a.done.map(esc).join(' · ')+'</article>'}m.innerHTML+='<small>记录和歌单仅保存在此浏览器。清除网站数据会丢失记录。</small>'}
+if(n==7)calendar(selected||today)
+}
+function shifted(k,delta,month=0){
+ let date=new Date(k+'T12:00:00')
+ if(month)date.setMonth(date.getMonth()+month,1)
+ date.setDate(date.getDate()+delta)
+ return date.toLocaleDateString('sv-SE')
+}
+function calendar(k){
+ selected=k
+ let month=k.slice(0,7),first=month+'-01',next=shifted(first,0,1)
+ let grid='',hits=0,planned=0
+ for(let x of '一二三四五六日')grid+='<small>'+x+'</small>'
+ grid+='<span></span>'.repeat((new Date(first+'T12:00:00').getDay()+6)%7)
+ for(let key=first;key<next;key=shifted(key,1)){
+  let a=db.days[key],done=a&&(a.done.length||a.count.some(Boolean)),todo=a&&a.tasks.length>a.done.length
+  if(done)hits++
+  if(todo)planned++
+  grid+='<button class="date '+(key==today?'now ':'')+(key==k?'pick':'')+'" aria-label="'+key+(done?' 已打卡':'')+(todo?' 有待办':'')+'" onclick="calendar(\''+key+'\')">'+Number(key.slice(-2))+'<div>'+(done?'<em></em>':'')+(todo?'<em class=pending></em>':'')+'</div></button>'
+ }
+ let quick=['昨天','今天','明天'].map((label,i)=>{let key=shifted(today,i-1);return '<button class="'+(key==k?'go':'')+'" onclick="calendar(\''+key+'\')">'+label+'</button>'}).join('')
+ let a=db.days[k]||{tasks:[],done:[],count:[]},stats=a.count.map((v,i)=>v?['','练声 ','乐理答对 ','英语跟读 ','体态训练 '][i]+v+['',' 次',' 题',' 次',' 组'][i]:'').filter(Boolean)
+ let tasks=a.tasks.map((task,i)=>{let checked=a.done.includes(task);return '<button class="entry '+(checked?'active':'')+'" onclick="markDay('+i+')" '+(k>today?'disabled':'')+'>'+(checked?'✓　':'○　')+esc(task)+'</button>'}).join('')
+ $('main').innerHTML='<div class="row quick">'+quick+'</div><article class=month><div class=row><button aria-label="上个月" onclick="calendar(\''+shifted(first,0,-1)+'\')">‹</button><b>'+month.slice(0,4)+' 年 '+Number(month.slice(5))+' 月</b><button aria-label="下个月" onclick="calendar(\''+next+'\')">›</button></div><div class=dates>'+grid+'</div><small><em></em> 已打卡 '+hits+' 天　　 <em class=pending></em> 有待办 '+planned+' 天</small></article><div class=row><b>'+Number(k.slice(5,7))+' 月 '+Number(k.slice(8))+' 日 · 周'+'日一二三四五六'[new Date(k+'T12:00:00').getDay()]+'</b><button class=active onclick="render(0)">管理计划 ＋</button></div><p>'+ (a.tasks.length?'完成 '+a.done.length+' / '+a.tasks.length+' 项　':'')+stats.join(' · ')+'</p>'+tasks+(!tasks&&!stats.length?'<p>'+(k<today?'当天没有打卡记录':'当天还没有安排')+'</p>':'')+'<small>凌晨 4 点换日 · 记录仅保存在当前浏览器</small>'
+}
+function markDay(i){
+ let a=db.days[selected],v=a.tasks[i]
+ a.done=a.done.includes(v)?a.done.filter(x=>x!==v):a.done.concat(v)
+ save();calendar(selected)
 }
 function importWeek(){
 render(0)
@@ -42,10 +71,10 @@ let list=Object.keys(items).sort().filter(k=>items[k].length),total=list.reduce(
 result.innerHTML='<p>新增 '+total+' 项 · 跳过重复 '+dupes+' 项 · 保留已有计划</p>'+list.map(k=>'<article><b>'+k+'</b><p>'+items[k].map(esc).join('<br>')+'</p></article>').join('')
 if(!total)return
 let b=document.createElement('button');b.className='go full';b.textContent='确认添加 '+total+' 项';result.append(b)
-b.onclick=()=>{for(let key of list){let a=db.days[key]??={tasks:[],done:[],count:[0,0,0,0,0,0]};a.tasks.push(...items[key])}save();selected=list[0];render(0);$('main').insertAdjacentHTML('afterbegin','<p class=active>已添加 '+list.length+' 天，共 '+total+' 项。切换日期查看。</p>')}
+b.onclick=()=>{for(let key of list){let a=db.days[key]??={tasks:[],done:[],count:[0,0,0,0,0,0]};a.tasks.push(...items[key])}save();selected=list.includes(today)?today:list[0];render(7);$('main').insertAdjacentHTML('afterbegin','<p class=active>已添加 '+list.length+' 天，共 '+total+' 项。切换日期查看。</p>')}
 }
 function xOpacity(j){return .18+j/145}
-function toggle(j){let a=d.tasks[j];d.done=d.done.includes(a)?d.done.filter(x=>x!=a):d.done.concat(a);save();render()}
+function toggle(j){if(day>today)return alert("未来的计划到当天再打卡");let a=d.tasks[j];d.done=d.done.includes(a)?d.done.filter(x=>x!=a):d.done.concat(a);save();render()}
 function removeTask(j){let a=d.tasks.splice(j,1)[0];d.done=d.done.filter(x=>x!=a);save();render()}
 function addTask(){let a=$('input').value.trim();if(!a)return;if(d.tasks.includes(a))return alert('已有这项计划');d.tasks.push(a);save();render()}
 function log(n){d.count[n]++;let a=({1:'练声',3:'复习英语'})[n];if(d.tasks.includes(a)&&!d.done.includes(a))d.done.push(a);save()}
