@@ -456,9 +456,7 @@ app.innerHTML='<main></main>';let m=$('main')
 if(n==6){selected='';app.innerHTML='<section><canvas width=700 height=420></canvas><small>今日计划　·　'+info[0]+'</small><h1>找到你的节奏</h1><small id=growthHint></small><button class=growthTap aria-label="查看我的成长" onclick="render(8)"></button><br><button onclick="render(1)">▶　开始练声</button></section><button class="full row" onclick="importWeek()">导入周计划 <span class=active>＋</span></button><h2>我的空间</h2><div class=grid>'+names.map((a,j)=>'<button class=tile data-cat="'+j+'" onclick="render('+j+')"><div class=row><i>'+icon(j)+'</i><small>↗</small></div><b>'+a+'</b><small>'+info[j]+'</small></button>').join('')+'</div>';let c=$('canvas').getContext('2d');for(let j=0;j<55;j++){c.beginPath();for(let x=0;x<701;x+=2)c.lineTo(x,215+Math.pow(x/700,.8)*(165*Math.sin(x/85+j/19)+j*2-54));c.strokeStyle='rgba(24,78,43,'+xOpacity(j)+')';c.lineWidth=2;c.stroke()}home();coverStats();return}
 m.innerHTML='<p>'+(info[n]||'按练习日汇总 · 凌晨 4 点换日')+'</p>'
 if(n==0)m.innerHTML='<div class=row><input aria-label="计划日期" type=date value="'+day+'" onchange="selected=this.value;render()"><button class=go onclick="importWeek()">导入周计划</button></div><p>'+info[0]+'　<button onclick="selected=today;render()">回到今天</button></p><article>'+d.tasks.map((a,j)=>'<div class="row line '+(d.done.includes(a)?'checked':'')+'" data-cat="'+taskInfo(a).id+'"><button onclick="toggle('+j+')" class="'+(d.done.includes(a)?'active':'')+'">'+taskLabel(a,d.done.includes(a))+'</button><button aria-label="删除" onclick="removeTask('+j+')">×</button></div>').join('')+'<form class=row onsubmit="event.preventDefault();addTask()"><input maxlength=50 placeholder="添加计划"><button class=go>＋</button></form></article><p>每天凌晨 4 点开启新计划，方便跨夜演出。</p>'
-if(n==1||n==4)clock(n)
-if(n==2)quiz()
-if(n==3)english()
+if(n>=1&&n<=4)study(n)
 if(n==5){songs();$('main').insertAdjacentHTML('afterbegin','<button class="row full recordLink" onclick="studio()">'+icon(5)+' 练声录音与回听 <span>›</span></button>')}
 if(n===1)$('main').insertAdjacentHTML('beforeend','<button class="full recordLink" onclick="studio()">🎙️ 进入练声录音</button>')
 if(n==7)calendar(selected||today)
@@ -523,19 +521,96 @@ function removeTask(j){let a=d.tasks.splice(j,1)[0];d.done=d.done.filter(x=>x!=a
 function addTask(){let a=$('input').value.trim();if(!a)return;if(d.tasks.some(b=>sameTask(a,b)))return alert('已有这项计划');d.tasks.push(a);save();render()}
 function log(n){d.count[n]++;let a=({1:'练声',3:'复习英语'})[n];if(d.tasks.includes(a)&&!d.done.includes(a))d.done.push(a);save()}
 function tone(f){ctx??=new AudioContext();ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.value=.17;g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.85);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.9)}
-function clock(n){let voice=n==1,sec=voice?300:60,running=false,end
-$('main').innerHTML+='<article class=center><h2>'+(voice?'轻声哼鸣':'靠墙站立')+'</h2><p>'+(voice?'选一个舒适的音，轻轻跟唱，随时换气。':'背靠墙自然站立，放松肩膀，平视前方。')+'</p><div class=big></div><button class=go id=start>开始计时</button> <button onclick="render()">重置</button></article>'+(voice?'<h2>参考音</h2><div class=row>'+['C3','D3','E3','F3','G3'].map((a,j)=>'<button onclick="tone('+[130.81,146.83,164.81,174.61,196][j]+')">'+a+'</button>').join('')+'</div>':'')+'<p>离开页面会停止计时，倒计时结束自动记录。</p>'
+function clock(n,a,j){let voice=n==1,sec=+a[2]||60,running=false,end
+$('main').innerHTML+='<article class=center><h2>'+a[0]+'</h2><p>'+a[1]+'</p><div class=big></div><button class=go id=start>开始计时</button> <button onclick="render()">重置</button></article>'+(voice?'<h2>参考音</h2><div class=row>'+['C3','D3','E3','F3','G3'].map((a,j)=>'<button onclick="tone('+[130.81,146.83,164.81,174.61,196][j]+')">'+a+'</button>').join('')+'</div>':'')+'<p>离开页面会停止计时，倒计时结束自动记录。</p>'
 let display=()=>$('.big').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');display()
-$('#start').onclick=function(){running=!running;this.textContent=running?'暂停':'继续';if(!running)return clearInterval(timer);end=Date.now()+sec*1000;timer=setInterval(()=>{sec=Math.max(0,Math.ceil((end-Date.now())/1000));display();if(!sec){clearInterval(timer);log(n);this.textContent='已记录 · 再来一次';this.onclick=()=>render();$('main p').textContent='今天已完成 '+d.count[n]+' 次'}},200)}}
+$('#start').onclick=function(){running=!running;this.textContent=running?'暂停':'继续';if(!running)return clearInterval(timer);end=Date.now()+sec*1000;timer=setInterval(()=>{sec=Math.max(0,Math.ceil((end-Date.now())/1000));display();if(!sec){clearInterval(timer);log(n);finish(n,j,true);status90(n,j);this.textContent='已记录 · 再来一次';this.onclick=()=>render();$('#start').title='今天已完成 '+d.count[n]+' 次'}},200)}}
 function quiz(){let a=Math.floor(Math.random()*6),b=a+1+Math.floor(Math.random()*(7-a)),notes='CDEFGABC',t=[0,2,4,5,7,9,11,12],answer=t[b]-t[a]
 $('main').innerHTML='<article class=center><small>音程练习 · 今日答对 '+d.count[2]+' 题</small><div class=big>'+notes[a]+'4 → '+notes[b]+(b==7?5:4)+'</div>向上相隔几个半音？<form onsubmit="event.preventDefault();check()"><input type=number min=1 max=12 required placeholder="1 到 12"><button class="go full">提交答案</button></form></article><p>相邻白键中，E 到 F、B 到 C 相隔 1 个半音，其他相隔 2 个。</p>'
 window.check=()=>{let ok=+$('input').value==answer;if(ok)log(2);$('form').innerHTML='<h2>'+(ok?'答对了':'再试一题')+' · '+answer+' 个半音</h2>'+t.slice(a+1,b+1).map((v,j)=>v-t[a+j]).join(' + ')+' = '+answer+'<button type=button class="full go" onclick="quiz()">下一题</button>'}}
-const words=[['sing','sɪŋ','唱歌','ng → ŋ'],['song','sɒŋ','歌曲','ng → ŋ'],['show','ʃəʊ','演出','sh → ʃ'],['stage','steɪdʒ','舞台','a…e → eɪ'],['beat','biːt','节拍','ea → iː'],['voice','vɔɪs','声音','oi → ɔɪ']]
-function english(){let w=words[idx];$('main').innerHTML='<article class=center><small>舞台英语　'+(idx+1)+' / 6</small><div class=big>'+w[0]+'</div><h2>/'+w[1]+'/　'+w[2]+'</h2><p>'+w[3]+'</p><button onclick="speak()">▶ 听发音</button><button class="go full" onclick="log(3);idx=(idx+1)%6;render()">已跟读 · 下一词</button></article>'}
-function speak(){try{let u=new SpeechSynthesisUtterance(words[idx][0]);u.lang='en-GB';u.rate=.8;u.onerror=()=>alert('请检查设备英语语音包');speechSynthesis.speak(u)}catch{alert('当前浏览器无法朗读')}}
+const units=[null,[["轻声哼鸣","选舒适音，闭唇哼两拍，休息两拍。间歇练习，自然换气。","300"],["唇颤音","双唇放松，先吹出短颤音，再轻轻带声。做三次后休息。","60"],["哼到开口","同一个音上从 m 过渡到 ma，保持音量不变。录两次对比。","90"],["三音回转","依次听 C3 D3 E3，再用 wu 唱 1 2 3 2 1，可换到舒服的调。","120"],["句尾稳定","选一句歌词，末字延长两拍。回听末音有没有突然掉低。","90"],["换气标记","给两句歌词画换气线，先按节奏朗读，再照原位置轻唱。","120"],["轻声滑音","用 ng 在舒适的小音域上下滑动，三次一组。听连接处是否平顺。","60"],["跳进落点","听 C3 和 G3，先默想高音再轻唱，回到起音核对。可移调。","90"],["咬字节奏","选四个字，用同一音高唱四拍，再换回旋律，保持字头清晰。","90"],["弱起进入","拍四拍，在第四拍后半拍唱一个 da，下一拍落在长音上。","90"],["音量层次","同一句分别用轻声和说话音量唱，比较歌词清晰度。","120"],["真假声对比","在舒服的重叠音区，用轻假声和说话般的声音各唱一次 oo，不追高。","60"],["副歌拆句","取副歌最难的两小节，放慢节奏，用 nu 唱顺再加歌词。","150"],["舞台复盘","录一段主歌和副歌。回听后只选一个位置改进，再录一次比较。","180"]],[["自然半音","白键中 E–F、B–C 相邻。B4 到 C5 有几个半音？","1","跨组仍相邻"],["全音","一个全音等于两个半音。D4 到 E4 有几个半音？","2","D → D♯ → E"],["跨组音程","从 A4 上行到 C5 有几个半音？","3","A 到 B 为 2，B 到 C 为 1"],["大三度","C 到 E 是大三度。D 到 F♯ 有几个半音？","4","两个全音"],["小三度","小三度比大三度少一个半音。E 到 G 有几个半音？","3","E 到 F 为 1，再加 2"],["纯四度","从 C4 到 F4 有几个半音？","5","2 + 2 + 1"],["纯五度","从 C4 到 G4 有几个半音？","7","纯四度再加一个全音"],["八度","A3 到 A5 一共有几个半音？","24","两个八度，每个 12"],["伴奏降调","原唱最高音 A4，降到 F♯4 需要降几个半音？","3","A → G♯ → G → F♯"],["大调音阶","大调遵循全全半全全全半。主音到第六级有几个半音？","9","2 + 2 + 1 + 2 + 2"],["大三和弦","C E G 由大三度叠小三度构成。E 到 G 有几个半音？","3","7 减去 4"],["小三和弦","把 C E G 改成 C E♭ G，中间音降低几个半音？","1","大三度变为小三度"],["八分音符","4/4 拍中四分音符占一拍，一小节能放几个八分音符？","8","每拍两个"],["附点节奏","附点增加原时值的一半。附点四分音符等于几个八分音符？","3","原来两个，再加一个"]],null,[["靠墙站立","背靠墙，双脚稍离墙，目视前方。保持自然腰弧，头不用硬贴墙。"],["轻收下巴","坐直，视线水平，下巴轻轻向后平移，停两秒放松，重复五次。"],["肩部绕环","肩膀缓慢向后绕五圈，再向前五圈，头保持居中。"],["靠墙天使","背靠墙，手臂呈 W，缓慢上滑再落回，做五次。避免挺腰。"],["胸椎转动","坐稳，双臂交叉胸前，骨盆朝前，上身左右轻转各四次。"],["肩胛前伸","双手扶墙，肘微松，轻推墙让肩胛分开，再回到原位，做六次。"],["站姿重心","双脚与髋同宽，重心慢慢左右转移，每次回到双脚均匀受力。"],["墙面俯卧撑","双手扶稳墙面，身体保持直线，屈肘靠近再推回，慢做六次。"],["侧腰伸展","一手举起，向对侧轻倾，保持两次呼吸，左右交替两轮。"],["坐姿抬膝","坐在稳固椅子上，交替抬脚离地，躯干不侧倾，每侧五次。"],["髋部折叠","双手放髋，膝微屈，臀部轻向后移再站直，重复六次。"],["缓慢提踵","扶稳椅背，双脚跟同时抬起，两拍上两拍下，做八次。"],["持麦姿势","模拟持麦，肩自然下沉，左右换手各说一句开场白，观察头是否歪斜。"],["走位定点","向左右各走两步，停稳后目视前方说一句话。录像检查停下时肩线。"]]]
+units[1].push(['整段串联','选八小节，标记换气点和重音，唱完回听，写下一处要保留的优点。',150])
+units[4].push(['舞台定格','向前走两步停稳，保持视线水平，模拟谢幕。重复三次。'])
+const vocab=[["sing","sɪŋ","唱歌","ng→ŋ"],["ring","rɪŋ","铃响","ng→ŋ"],["song","sɒŋ","歌曲","ng→ŋ"],["show","ʃəʊ","演出","sh→ʃ"],["shine","ʃaɪn","闪耀","sh→ʃ"],["shout","ʃaʊt","呼喊","sh→ʃ"],["stage","steɪdʒ","舞台","a…e→eɪ"],["name","neɪm","名字","a…e→eɪ"],["late","leɪt","迟到","a…e→eɪ"],["beat","biːt","节拍","ea→iː"],["seat","siːt","座位","ea→iː"],["dream","driːm","梦想","ea→iː"],["voice","vɔɪs","声音","oi→ɔɪ"],["noise","nɔɪz","噪声","oi→ɔɪ"],["join","dʒɔɪn","加入","oi→ɔɪ"],["light","laɪt","灯光","igh→aɪ"],["night","naɪt","夜晚","igh→aɪ"],["bright","braɪt","明亮","igh→aɪ"],["sound","saʊnd","声音","ou或ow→aʊ"],["loud","laʊd","响亮","ou或ow→aʊ"],["crowd","kraʊd","人群","ou或ow→aʊ"],["tune","tjuːn","曲调","长元音→uː"],["blue","bluː","蓝色","长元音→uː"],["moon","muːn","月亮","长元音→uː"],["hit","hɪt","击打","i→ɪ"],["sit","sɪt","坐下","i→ɪ"],["lip","lɪp","嘴唇","i→ɪ"],["band","bænd","乐队","a→æ"],["clap","klæp","拍手","a→æ"],["stand","stænd","站立","a→æ"],["check","tʃek","检查","ch→tʃ"],["chest","tʃest","胸口","ch→tʃ"],["change","tʃeɪndʒ","改变","ch→tʃ"],["thank","θæŋk","感谢","th→θ"],["think","θɪŋk","思考","th→θ"],["breath","breθ","呼吸名词","th→θ"],["this","ðɪs","这个","th→ð"],["that","ðæt","那个","th→ð"],["they","ðeɪ","他们","th→ð"],["note","nəʊt","音符","o…e→əʊ"],["home","həʊm","家","o…e→əʊ"],["tone","təʊn","音色","o…e→əʊ"]]
+const extra=`king kɪŋ 国王 long lɒŋ 长的 strong strɒŋ 强壮
+ship ʃɪp 船 shop ʃɒp 商店 share ʃeə 分享
+make meɪk 制作 take teɪk 拿 wave weɪv 挥手
+team tiːm 团队 speak spiːk 说 clean kliːn 干净
+coin kɔɪn 硬币 choice tʃɔɪs 选择 point pɔɪnt 指向
+high haɪ 高的 right raɪt 右边 sight saɪt 视线
+out aʊt 外面 down daʊn 向下 town taʊn 城镇
+room ruːm 房间 move muːv 移动 food fuːd 食物
+pitch pɪtʃ 音高 kick kɪk 踢 spin spɪn 旋转
+hand hænd 手 track træk 音轨 back bæk 后面
+chair tʃeə 椅子 cheer tʃɪə 欢呼 choose tʃuːz 选择
+thin θɪn 瘦的 three θriː 三 mouth maʊθ 嘴
+then ðen 然后 these ðiːz 这些 those ðəʊz 那些
+hope həʊp 希望 close kləʊz 关闭 rope rəʊp 绳子
+rain reɪn 雨 train treɪn 火车 wait weɪt 等待 day deɪ 白天 play pleɪ 演奏 stay steɪ 留下`.split('\n').map(l=>l.split(' '))
+const levels=['找准基础','稳定重复','节奏控制','对比辨听','舞台应用','独立复盘']
+const focus={1:['慢速试一次，确定舒服的起音。','同样的片段做两遍，中间休息，比较起音。','先打四拍再进入，检查最后一拍是否拖慢。','录两版，只改变一个细节，盲听选更清楚的一版。','模拟持麦，把技巧放进常唱歌曲的一句。','不听原唱先录，再对照原曲找出一处偏差并重录。'],4:['先做小幅度版本，观察左右是否均衡。','每次回到相同起点，不追求幅度。','默数四拍完成一次往返，保持呼吸自然。','分别从正面和侧面观察，比较肩线与重心。','完成后模拟持麦报歌名，检查是否又耸肩。','先不看镜子做，再用录像检查，记下一项改善。']}
+const bank=Array.from({length:5},()=>[])
+for(let k=0;k<6;k++)for(let i=0;i<15;i++){
+for(let n of [1,4]){let [t,x,s]=units[n][i];bank[n].push([t,x+' '+focus[n][k],s||60])}
+let w=i<14&&k<3?vocab[i*3+k]:[...extra[i].slice((i===14?k:k-3)*3,(i===14?k:k-3)*3+3),i===14?'ai / ay → eɪ':vocab[3*i][3]]
+bank[3].push(w)
+let notes='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' '),p=(i*5+k)%12,q=1+(i*7+k)%12,note=x=>notes[x%12]+(3+Math.floor(x/12)),r=i%5+1
+let a=[
+['上行半音',note(p)+' → '+note(p+q)+' 相隔几个半音？',q,'相邻琴键算一步。'+Array.from({length:q+1},(_,j)=>note(p+j)).join(' → ')],
+['伴奏移调','原曲最高 '+note(p+q)+'，目标 '+note(p)+'。降几个半音？',q,'从高到低每次减 1。'+Array.from({length:q+1},(_,j)=>note(p+q-j)).join(' → ')],
+['节奏换算',r+' 小节 '+(3+i%3)+'/4 拍，全部用八分音符，需要几个？',r*(3+i%3)*2,'一拍两个，所以 '+r+' × '+(3+i%3)+' × 2'],
+['三和弦结构', ['大','小','减','增'][i%4]+'三和弦原位，求'+['根音到三音','三音到五音','根音到五音'][Math.floor(i/4)%3]+'的半音数。',[[4,3,7],[3,4,7],[3,3,6],[4,4,8]][i%4][Math.floor(i/4)%3],'从下往上叠加的半音数为 '+['4 + 3','3 + 4','3 + 3','4 + 4'][i%4]],
+['音阶级数','自然'+(i%2?'小':'大')+'调，从主音到第 '+(2+i%7)+' 级上行几个半音？',(i%2?[2,3,5,7,8,10,12]:[2,4,5,7,9,11,12])[i%7],'依次累加到目标音。'+(i%2?'全半全全半全全':'全全半全全全半')],
+['音域规划','最低 '+note(p)+'，最高 '+note(p+q+12)+'。整体降 '+r+' 个半音后，跨度还有几个半音？',q+12,'整体移调不改变跨度。一个八度加 '+q+' 个半音。']
+][k];bank[2].push(a)
+}
+const prog=db.study90??={start:today||'',done:{},wrong:{},level:0}
+let pick={},cycleDate='',daily=0
+function chooseLesson(n,j){pick[n]=j;render(n)}
+function finish(n,j,ok){
+let id=n+'-'+j
+if(ok){prog.done[id]=1;delete prog.wrong[id]}else prog.wrong[id]=(prog.wrong[id]||0)+1
+save()
+}
+function sayWord(){try{let u=new SpeechSynthesisUtterance(bank[3][idx][0]);u.lang='en-GB';u.rate=.8;speechSynthesis.speak(u)}catch{alert('浏览器无法朗读')}}
+function study(n){
+if(!prog.start){prog.start=today;save()}
+if(today!==cycleDate){cycleDate=today;pick={};daily=Math.min(89,Math.max(0,(Date.parse(today)-Date.parse(prog.start))/86400000))}
+let j=pick[n]??Math.min(daily,prog.level*15+14),k=Math.floor(j/15),a=bank[n][j],m=$('main'),id=n+'-'+j
+if(n===1||n===4){clock(n,a,j);m.insertAdjacentHTML('beforeend','<p>可间歇休息，不适就停。换课会结束计时。</p><button id=weak>标记需要加强</button>');$('#weak').onclick=()=>{finish(n,j,false);render(n)}}
+else{
+idx=j
+m.innerHTML='<article class=center>'+(n===2?'<h2>'+a[0]+'</h2><p>'+a[1]+'</p>':'<h2>'+a[0]+'</h2><button onclick="sayWord()">▶ 听发音</button><details><summary>试读后查看音标和词义</summary>/'+a[1]+'/ · '+a[2]+'<p>'+a[3]+'</p></details><p>跟读后，凭记忆拼写刚才的词。</p>')+'<form id=solve><input required autocomplete=off autocapitalize=off placeholder="'+(n===2?'输入数字':'输入英文')+'" '+(n===2?'type=number min=0':'')+'><button class="go full">检查答案</button></form></article>'+(n===2?'<button class=full onclick="quiz()">随机音程挑战</button>':'')
+$('#solve').onsubmit=e=>{e.preventDefault();let v=$('#solve input').value.trim().toLowerCase(),ok=v===String(n===2?a[2]:a[0]);finish(n,j,ok);if(ok)log(n);$('#solve').innerHTML=(ok?'答对了':'已加入强化 · 正解为 '+(n===2?a[2]:a[0]))+'<p>'+a[3]+'</p><button type=button onclick="render()">再练一次</button>';status90(n,j)}
+}
+m.insertAdjacentHTML('afterbegin','<article><b>第 '+(j+1)+' 天 · '+levels[k]+'</b><p id=progress90></p><select aria-label="课程目录" style="width:100%;font-size:16px;border-radius:12px;padding:10px" onchange="chooseLesson('+n+',+this.value)">'+bank[n].map((b,i)=>'<option '+(i===j?'selected ':'')+'value="'+i+'">'+(i+1)+' '+b[0]+(i===daily?' ★ 今日':'')+(prog.done[n+'-'+i]?' ✓':'')+(i>=15*(prog.level+1)?' · 预习':'')+'</option>').join('')+'</select><button onclick="chooseLesson('+n+','+daily+')">今日课程</button> <button onclick="review90()">薄弱项</button></article>')
+m.insertAdjacentHTML('beforeend',(j<89?'<button class=full onclick="chooseLesson('+n+','+(j+1)+')">下一课 →</button>':'')+'<button class="go full" onclick="exam90()">阶段测验 · '+(prog.level===6?'已通关':levels[prog.level])+'</button><p>每 15 天一阶段。测验通过后解锁下一阶段推荐，所有课程均可提前学习。</p>')
+status90(n,j)
+}
+function status90(n,j){$('#progress90').textContent='本科已完成 '+Object.keys(prog.done).filter(x=>x.startsWith(n+'-')).length+' / 90 · '+(prog.wrong[n+'-'+j]?'待加强':prog.done[n+'-'+j]?'已完成':'待练习')}
+function review90(){
+clearInterval(timer)
+let ids=Object.keys(prog.wrong).sort((a,b)=>prog.wrong[b]-prog.wrong[a])
+$('main').innerHTML='<h2>薄弱项 · '+ids.length+'</h2><p>优先复习反复出错的内容，完成后自动移出。</p>'+ids.map(id=>{let [n,j]=id.split('-').map(Number);return '<button class=full onclick="chooseLesson('+n+','+j+')">'+names[n]+' '+(j+1)+' · '+bank[n][j][0]+' × '+prog.wrong[id]+'</button>'}).join('')+'<button onclick="render()">返回</button>'
+}
+function exam90(){
+clearInterval(timer)
+let k=Math.min(prog.level,5),qs=[]
+for(let n of [2,3]){let pool=Array.from({length:15},(_,i)=>15*k+i);for(let t=0;t<4;t++)qs.push([n,pool.splice(Math.floor(Math.random()*pool.length),1)[0]])}
+$('main').innerHTML='<h2>'+levels[k]+' · 阶段测验</h2><p>乐理与英语每科至少答对 3 题。声乐和体态请分别完成一次本阶段计时练习。</p><form id=test90>'+qs.map(([n,j],i)=>'<article>'+(i+1)+' · '+(n===2?bank[n][j][1]:'根据音标和意思拼写 /'+bank[n][j][1]+'/ '+bank[n][j][2])+'<input required autocomplete=off autocapitalize=off></article>').join('')+'<button class="go full">交卷</button></form>'
+$('#test90').onsubmit=e=>{
+e.preventDefault();let score=[0,0,0,0],feedback=''
+qs.forEach(([n,j],i)=>{let a=bank[n][j],ans=n===2?a[2]:a[0],ok=e.target.elements[i].value.trim().toLowerCase()===String(ans);finish(n,j,ok);if(ok)score[n]++;else feedback+='<p>第 '+(i+1)+' 题 · '+ans+' · '+a[3]+'</p>'})
+let missing=[1,4].filter(n=>!bank[n].slice(k*15,k*15+15).some((_,i)=>prog.done[n+'-'+(k*15+i)]))
+let pass=!missing.length&&score[2]>=3&&score[3]>=3
+if(pass){prog.level=k+1;save()}
+$('main').innerHTML='<h2>'+(pass?(prog.level===6?'全部通关':'下一阶段已解锁'):'继续加强')+'</h2>乐理 '+score[2]+'/4 · 英语 '+score[3]+'/4'+missing.map(n=>'<button class=full onclick="chooseLesson('+n+','+k*15+')">补练 '+names[n]+'</button>').join('')+feedback+'<button onclick="review90()">复习薄弱项</button><button onclick="render()">返回课堂</button>'
+}
+}
 function songs(){$('main').innerHTML+='<button class="go full" onclick="edit()">＋ 添加歌曲</button>'+db.songs.map((a,j)=>'<div class="row line"><button onclick="play('+j+')">'+esc(a.title)+'　<small>'+esc(a.key)+'</small></button><button onclick="edit('+j+')">编辑</button></div>').join('')+'<p>点击歌名进入滚动提词。</p>'}
 function edit(j){let a=db.songs[j]||{title:'',key:'',text:''};$('main').innerHTML='<form><input required placeholder="歌名"><input placeholder="调性，例如 G"><textarea placeholder="粘贴歌词或舞台提示"></textarea><button class="go full">保存</button><button type=button class=full onclick="render()">取消</button></form>';let f=$('form');[f[0].value,f[1].value,f[2].value]=[a.title,a.key,a.text];f.onsubmit=e=>{e.preventDefault();db.songs[j??db.songs.length]={title:f[0].value,key:f[1].value,text:f[2].value};save();render()};if(j!=null){let b=document.createElement('button');b.textContent='删除歌曲';b.onclick=()=>{if(confirm('删除这首歌？')){db.songs.splice(j,1);save();render()}};$('main').append(b)}}
 function play(j){let a=db.songs[j];$('main').innerHTML='<h2>'+esc(a.title)+' · '+esc(a.key)+'</h2><div class=row><button id=roll class=go>滚动</button><input aria-label="速度" type=range min=5 max=90 value=30><button onclick="render()">歌单</button></div><pre>'+esc(a.text||'请在编辑里添加歌词')+'</pre>';let r=$('#roll'),p=$('pre'),on=false;r.onclick=()=>{on=!on;r.textContent=on?'暂停':'滚动';if(!on)return clearInterval(timer);if(p.scrollTop+p.clientHeight>=p.scrollHeight-1)p.scrollTop=0;let y=p.scrollTop;timer=setInterval(()=>{y+=+$('input').value/30;p.scrollTop=y;if(p.scrollTop+p.clientHeight>=p.scrollHeight-1)r.click()},1000/30)}}
 render()
 initVoice()
 </script></html>
+
