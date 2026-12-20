@@ -453,7 +453,7 @@ $('header').innerHTML+='<button id=mode title="切换外观：自动、白天、
 theme()
 $('nav').innerHTML=[6,5,7].map((v,j)=>'<button class="'+(v==n?'active':'')+'" onclick="render('+v+')">'+icon(v==7?0:v)+['首页','歌手助手','日历'][j]+'</button>').join('')
 app.innerHTML='<main></main>';let m=$('main')
-if(n==6){selected='';app.innerHTML='<section><canvas width=700 height=420></canvas><small>今日计划　·　'+info[0]+'</small><h1>找到你的节奏</h1><small id=growthHint></small><button class=growthTap aria-label="查看我的成长" onclick="render(8)"></button><br><button onclick="render(1)">▶　开始练声</button></section><button class="full row" onclick="importWeek()">导入周计划 <span class=active>＋</span></button><h2>我的空间</h2><div class=grid>'+names.map((a,j)=>'<button class=tile data-cat="'+j+'" onclick="render('+j+')"><div class=row><i>'+icon(j)+'</i><small>↗</small></div><b>'+a+'</b><small>'+info[j]+'</small></button>').join('')+'</div>';let c=$('canvas').getContext('2d');for(let j=0;j<55;j++){c.beginPath();for(let x=0;x<701;x+=2)c.lineTo(x,215+Math.pow(x/700,.8)*(165*Math.sin(x/85+j/19)+j*2-54));c.strokeStyle='rgba(24,78,43,'+xOpacity(j)+')';c.lineWidth=2;c.stroke()}home();coverStats();return}
+if(n==6){selected='';app.innerHTML='<section><canvas width=700 height=420></canvas><small>今日计划　·　'+info[0]+'</small><h1>找到你的节奏</h1><small id=growthHint></small><button class=growthTap aria-label="查看我的成长" onclick="render(8)"></button><br><button onclick="render(1)">▶　开始练声</button></section><button class="full row" onclick="importWeek()">导入周计划 <span class=active>＋</span></button><button class="full row" onclick="backupCenter()">备份与恢复 <span class=active>⇅</span></button><h2>我的空间</h2><div class=grid>'+names.map((a,j)=>'<button class=tile data-cat="'+j+'" onclick="render('+j+')"><div class=row><i>'+icon(j)+'</i><small>↗</small></div><b>'+a+'</b><small>'+info[j]+'</small></button>').join('')+'</div>';let c=$('canvas').getContext('2d');for(let j=0;j<55;j++){c.beginPath();for(let x=0;x<701;x+=2)c.lineTo(x,215+Math.pow(x/700,.8)*(165*Math.sin(x/85+j/19)+j*2-54));c.strokeStyle='rgba(24,78,43,'+xOpacity(j)+')';c.lineWidth=2;c.stroke()}home();coverStats();return}
 m.innerHTML='<p>'+(info[n]||'按练习日汇总 · 凌晨 4 点换日')+'</p>'
 if(n==0)m.innerHTML='<div class=row><input aria-label="计划日期" type=date value="'+day+'" onchange="selected=this.value;render()"><button class=go onclick="importWeek()">导入周计划</button></div><p>'+info[0]+'　<button onclick="selected=today;render()">回到今天</button></p><article>'+d.tasks.map((a,j)=>'<div class="row line '+(d.done.includes(a)?'checked':'')+'" data-cat="'+taskInfo(a).id+'"><button onclick="toggle('+j+')" class="'+(d.done.includes(a)?'active':'')+'">'+taskLabel(a,d.done.includes(a))+'</button><button aria-label="删除" onclick="removeTask('+j+')">×</button></div>').join('')+'<form class=row onsubmit="event.preventDefault();addTask()"><input maxlength=50 placeholder="添加计划"><button class=go>＋</button></form></article><p>每天凌晨 4 点开启新计划，方便跨夜演出。</p>'
 if(n>=1&&n<=4)study(n)
@@ -610,6 +610,124 @@ $('main').innerHTML='<h2>'+(pass?(prog.level===6?'全部通关':'下一阶段已
 function songs(){$('main').innerHTML+='<button class="go full" onclick="edit()">＋ 添加歌曲</button>'+db.songs.map((a,j)=>'<div class="row line"><button onclick="play('+j+')">'+esc(a.title)+'　<small>'+esc(a.key)+'</small></button><button onclick="edit('+j+')">编辑</button></div>').join('')+'<p>点击歌名进入滚动提词。</p>'}
 function edit(j){let a=db.songs[j]||{title:'',key:'',text:''};$('main').innerHTML='<form><input required placeholder="歌名"><input placeholder="调性，例如 G"><textarea placeholder="粘贴歌词或舞台提示"></textarea><button class="go full">保存</button><button type=button class=full onclick="render()">取消</button></form>';let f=$('form');[f[0].value,f[1].value,f[2].value]=[a.title,a.key,a.text];f.onsubmit=e=>{e.preventDefault();db.songs[j??db.songs.length]={title:f[0].value,key:f[1].value,text:f[2].value};save();render()};if(j!=null){let b=document.createElement('button');b.textContent='删除歌曲';b.onclick=()=>{if(confirm('删除这首歌？')){db.songs.splice(j,1);save();render()}};$('main').append(b)}}
 function play(j){let a=db.songs[j];$('main').innerHTML='<h2>'+esc(a.title)+' · '+esc(a.key)+'</h2><div class=row><button id=roll class=go>滚动</button><input aria-label="速度" type=range min=5 max=90 value=30><button onclick="render()">歌单</button></div><pre>'+esc(a.text||'请在编辑里添加歌词')+'</pre>';let r=$('#roll'),p=$('pre'),on=false;r.onclick=()=>{on=!on;r.textContent=on?'暂停':'滚动';if(!on)return clearInterval(timer);if(p.scrollTop+p.clientHeight>=p.scrollHeight-1)p.scrollTop=0;let y=p.scrollTop;timer=setInterval(()=>{y+=+$('input').value/30;p.scrollTop=y;if(p.scrollTop+p.clientHeight>=p.scrollHeight-1)r.click()},1000/30)}}
+const noteKey=/^bearNote\.[0-5]\.\d{4}-\d\d-\d\d$/
+function verifyBackup(ok){if(!ok)throw Error('备份不完整或格式不支持，请重新选择原始备份。')}
+async function fingerprint(blob){
+let bytes=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())
+return Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('')
+}
+function snapshot(){
+return {data:db,notes:Object.fromEntries(Object.keys(localStorage).filter(k=>noteKey.test(k)).map(k=>[k,localStorage.getItem(k)])),prefs,mode,look}
+}
+async function packBear(){
+if(!voiceDB)throw Error('录音库尚未就绪，请刷新后重试。')
+let clips=[],parts=[]
+for(let key of await storeClip('getAllKeys')){
+let b=await storeClip('get',key)
+clips.push({key,type:b.type,size:b.size,hash:await fingerprint(b)});parts.push(b)
+}
+let meta=new Blob([JSON.stringify({...snapshot(),clips,created:new Date().toISOString()})])
+let header='BEAR01'+String(meta.size).padStart(10,'0')+await fingerprint(meta)
+return new Blob([header,meta,...parts],{type:'application/octet-stream'})
+}
+async function unpackBear(file){
+let h=await file.slice(0,80).text()
+verifyBackup(/^BEAR01\d{10}[a-f0-9]{64}$/.test(h))
+let off=80+Number(h.slice(6,16)),meta=file.slice(80,off)
+verifyBackup(off<=file.size&&off<32000000&&await fingerprint(meta)===h.slice(16))
+let x=JSON.parse(await meta.text()),obj=o=>o&&typeof o==='object'&&!Array.isArray(o),str=v=>typeof v==='string',num=v=>Number.isSafeInteger(v)&&v>=0,date=v=>str(v)&&/^\d{4}-\d\d-\d\d$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().startsWith(v)
+verifyBackup(date(x.created.slice(0,10))&&Number.isFinite(Date.parse(x.created))&&obj(x.data.days)&&Array.isArray(x.data.songs)&&obj(x.notes)&&Array.isArray(x.clips))
+for(let [day,a] of Object.entries(x.data.days))verifyBackup(date(day)&&[a.tasks,a.done].every(v=>Array.isArray(v)&&v.every(str))&&Array.isArray(a.count)&&a.count.length===6&&a.count.every(num))
+for(let s of x.data.songs)verifyBackup([s.title,s.key,s.text].every(str))
+for(let [k,v] of Object.entries(x.notes))verifyBackup(noteKey.test(k)&&date(k.slice(-10))&&str(v))
+let p=x.data.study90
+verifyBackup((p.start===''||date(p.start))&&num(p.level)&&p.level<=6)
+for(let map of [p.done,p.wrong])verifyBackup(obj(map)&&Object.entries(map).every(([k,v])=>/^[1-4]-([0-9]|[1-8][0-9])$/.test(k)&&num(v)))
+let f=x.prefs
+verifyBackup(obj(f)&&(!f.name||str(f.name))&&(f.n==null||num(f.n)&&f.n<=5)&&(!f.photo||str(f.photo)&&/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(f.photo))&&[x.mode,x.look].every(v=>num(v)&&v<=2))
+x.prefs={name:f.name||'',n:f.n||0,photo:f.photo||'',y:Math.min(100,Math.max(0,Number(f.y??50)||0))}
+for(let c of x.clips){
+let k=c.key
+verifyBackup(Array.isArray(k)&&k.length===4&&date(k[0])&&num(k[1])&&num(k[2])&&str(k[3])&&num(c.size)&&str(c.type)&&(!c.type||/^(audio|video)\//i.test(c.type)))
+c.blob=file.slice(off,off+c.size,c.type);off+=c.size
+verifyBackup(off<=file.size&&await fingerprint(c.blob)===c.hash)
+}
+verifyBackup(off===file.size);return x
+}
+function restoreValues(x){
+let next=JSON.parse(JSON.stringify(db)),values={}
+for(let [k,a] of Object.entries(x.data.days)){
+let b=next.days[k]
+if(!b){next.days[k]=a;continue}
+for(let key of ['tasks','done'])b[key]=Array.from(new Set([...b[key],...a[key]]))
+b.count=a.count.map((v,i)=>Math.max(v,b.count[i]||0))
+}
+let songId=s=>JSON.stringify([s.title,s.key,s.text]),seen=new Set(next.songs.map(songId))
+for(let s of x.data.songs)if(!seen.has(songId(s)))next.songs.push(s)
+let p=next.study90,q=x.data.study90
+p.start=[p.start,q.start].filter(Boolean).sort()[0]||''
+p.level=Math.max(p.level,q.level)
+for(let key of ['done','wrong'])for(let [id,v] of Object.entries(q[key]))p[key][id]=Math.max(p[key][id]||0,v)
+for(let [k,v] of Object.entries(x.notes)){let old=localStorage.getItem(k)||'';values[k]=!old?v:old.includes(v)?old:old+'\n\n—— 备份备注 ——\n'+v}
+for(let [k,v] of Object.entries({bearTheme:String(x.mode),bearLook:String(x.look),bearHome:JSON.stringify(x.prefs)}))if(localStorage.getItem(k)===null)values[k]=v
+values.bear1=JSON.stringify(next);return values
+}
+async function restoreBear(x){
+if(!voiceDB)throw Error('录音库尚未就绪，请稍后再试。')
+let existing=new Set((await storeClip('getAllKeys')).map(k=>JSON.stringify(k))),add=[]
+for(let c of x.clips){
+let id=JSON.stringify(c.key)
+if(existing.has(id)){let b=await storeClip('get',c.key);verifyBackup(b&&await fingerprint(b)===c.hash)}
+else add.push(c)
+}
+let values=restoreValues(x),before=[]
+try{
+for(let [k,v] of Object.entries(values)){let old=localStorage.getItem(k);if(old!==v){localStorage.setItem(k,v);before.push([k,old])}}
+if(add.length)await new Promise((resolve,reject)=>{
+let tx=voiceDB.transaction('clips','readwrite')
+tx.oncomplete=resolve;tx.onabort=()=>reject(Error('录音恢复失败，请检查可用空间。'))
+try{for(let c of add)tx.objectStore('clips').add(c.blob,c.key)}catch(e){tx.abort()}
+})
+}catch(e){for(let [k,v] of before.reverse())v===null?localStorage.removeItem(k):localStorage.setItem(k,v);throw e}
+}
+
+function backupCenter(){
+let box=document.createElement('dialog')
+box.innerHTML='<div class=row><b>备份与恢复</b><button id=bClose>关闭</button></div><p>更新前，把备份保存到「文件」或 iCloud 云盘。确认文件已保存，再更新 App。</p><small>包含计划、打卡、课程进度、错题、备注、歌单、录音和外观。备份未加密，请妥善保管。</small><button id=bSave class="full go">一键导出备份</button><button id=bLoad class=full>从文件恢复</button><input hidden type=file id=bFile style="display:none"><p role=status id=bMsg></p><div id=bActions></div>'
+document.body.append(box)
+let busy=false,url='',msg=$('#bMsg'),actions=$('#bActions'),input=$('#bFile')
+box.oncancel=e=>{if(busy)e.preventDefault()}
+box.onclose=()=>{box.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),60000)}
+$('#bClose').onclick=()=>box.close()
+function run(label,fn){return async()=>{
+busy=true;box.querySelectorAll('button').forEach(b=>b.disabled=true)
+actions.replaceChildren();msg.textContent=label
+try{await fn()}catch(e){msg.textContent=e.name==='QuotaExceededError'?'存储空间不足，请腾出空间后重试。':e.message||'操作失败，请重试。'}
+finally{busy=false;box.querySelectorAll('button').forEach(b=>b.disabled=false)}
+}}
+$('#bSave').onclick=run('正在打包并校验录音…',async()=>{
+let blob=await packBear(),a=document.createElement('a')
+url=URL.createObjectURL(blob);a.href=url;a.download='BearStudio-'+new Date().toISOString().replace(/[:.]/g,'-')+'.bear'
+a.textContent='再次下载备份';a.style.color='inherit';actions.append(a)
+msg.textContent='备份已生成 · '+Math.ceil(blob.size/1024)+' KB。请在下载列表确认 .bear 文件已保存。'
+let file=new File([blob],a.download,{type:blob.type})
+if(navigator.canShare?.({files:[file]})){
+let share=document.createElement('button');share.className='full';share.textContent='分享或存储到「文件」'
+share.onclick=()=>navigator.share({files:[file]}).catch(()=>{});actions.append(share)
+}
+a.click()
+})
+$('#bLoad').onclick=()=>{input.value='';input.click()}
+input.onchange=run('正在检查文件完整性…',async()=>{
+if(!input.files.length){msg.textContent='未选择文件';return}
+let x=await unpackBear(input.files[0])
+msg.textContent=new Date(x.created).toLocaleString()+' · '+Object.keys(x.data.days).length+' 天记录 · '+Object.keys(x.data.study90.done).length+' 节已完成 · '+x.data.songs.length+' 首歌 · '+Object.keys(x.notes).length+' 条备注 · '+x.clips.length+' 段录音。合并保留本机记录，次数和等级取较高值，已有外观优先。'
+let ok=document.createElement('button');ok.className='go full';ok.textContent='确认合并恢复';actions.append(ok)
+ok.onclick=run('恢复中，请勿关闭页面…',async()=>{await restoreBear(x);alert('恢复成功，刷新后查看记录。');location.reload()})
+})
+box.showModal()
+}
+
 render()
 initVoice()
 </script></html>
