@@ -30,6 +30,22 @@ em{background:var(--lime)}.pending{background:var(--orange)}.pick em{background:
 section{background:linear-gradient(115deg,#dcffae,#a0e6c7 56%,#9ec9fe)}section button{background:#142319;color:white}
 @media(max-width:400px){body{padding-left:14px;padding-right:14px}header small{font-size:11px}header i{width:32px;height:32px;margin-right:5px}#mode{padding:8px}article{padding:14px}.tile{padding:14px}.month{padding:9px}.line button{padding:8px 5px}.grid{gap:10px}}
 @media(max-width:355px){header small{display:none}}
+header button.brand{display:flex;align-items:center;background:none;border:none;min-width:0;flex-shrink:1;padding:0;text-align:left}
+.brand i,header small{flex:none}.brand b{color:var(--ink);overflow-wrap:anywhere;white-space:pre-wrap}.brand span{margin-left:5px;color:var(--sub)}
+section,.samplecover,#choices button{background-size:cover;background-position:center}
+section.photo,.samplecover.photo{color:#fff;background-size:100% 100%}
+.photo canvas{display:none}.photo:before{content:"";position:absolute;inset:0;background:linear-gradient(95deg,#080d21cd,#080d2160 62%,#080d2111)}
+.photo small,.photo h2{color:white;position:relative}
+section button.change{position:absolute;right:13px;top:13px;margin:0;font-size:13px;padding:9px 13px;background:#111826aa;backdrop-filter:blur(10px)}
+dialog{width:min(460px,95vw);max-height:91dvh;background:var(--panel);color:var(--ink);border:none;border-radius:24px;padding:18px;overscroll-behavior:contain}
+dialog::backdrop{background:#0509169c;backdrop-filter:blur(5px)}
+dialog button{padding:11px 14px}dialog label{font-size:14px}dialog .row{margin:8px 0}
+.samplecover{position:relative;overflow:hidden;padding:20px;border-radius:17px;color:#142319;aspect-ratio:2.2;display:flex;justify-content:center;flex-direction:column}
+.samplecover:not(.photo) small{color:#314a32}.samplecover h2{margin:8px 0;font-size:24px}
+#choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:13px 0}
+#choices button{font-size:12px;padding:32px 0 8px;color:white;border-radius:12px}
+#choices button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}
+#apply{flex:1}#align input{padding:0}
 </style><header></header><div id="app"></div><nav></nav>
 <script>
 const $=s=>document.querySelector(s),app=$('#app'),names=['个人管理','声乐训练','乐理课堂','英语课堂','体态训练','歌手助手'],colors=['#cafa99','#b9adff','#ffbf85','#90ccff','#84e8d5','#ffaabd'],paths=['M4 5h16v16H4zM8 3v4m8-4v4M4 11h16m-12 4h3','M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4','M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0m11-2a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 6v15','M10 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M3 9l9 2 9-2m-9 2v4l-5 7m5-7 5 7','M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0zM5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8','M3 10l9-7 9 7v11h-7v-7h-4v7H3z','M4 20v-6m8 6V4m8 16V9','M15 5l-7 7 7 7']
@@ -71,6 +87,95 @@ function taskLabel(s,done){
 function chip(s){return '<div class=chip data-cat="'+taskInfo(s).id+'">'+taskLabel(s)+'</div>'}
 function sameTask(a,b){return (plain(a)||a).replace(/\s/g,'')===(plain(b)||b).replace(/\s/g,'')}
 
+const defaultName='熊仔 Studio'
+let prefs=JSON.parse(localStorage.bearHome||'{}'),draft
+const designs=['原版声波','海上落日','月光雪峰','林间晨雾','霓虹舞台','我的照片']
+function backdrop(n,photo){
+ if(n===5)return 'url("'+photo+'")'
+ if(!n)return 'linear-gradient(115deg,#dcffae,#a0e6c7 56%,#9ec9fe)'
+ let [high,low,far,near,sun]=[
+ [],['#854779','#ffad74','#993f68','#4c284d','#ffedb6'],['#101337','#5363ba','#494b93','#151c43','#e0e8ff'],['#439c9a','#f4e9af','#438779','#103f44','#fff6c5'],['#100f2c','#632072','#f5baff','#55e6ff','#ff55be']
+ ][n]
+ let art='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 480" preserveAspectRatio="none" width="100%" height="100%"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="'+high+'"/><stop offset="1" stop-color="'+low+'"/></linearGradient></defs><path fill="url(#g)" d="M0 0H900V480H0Z"/>'
+ if(n!==4)art+='<circle cx="666" cy="'+(n===1?230:142)+'" r="'+(n===2?44:75)+'" fill="'+sun+'"/>'
+ if(n===1){
+ art+='<path fill="'+far+'" d="M0 272H900V480H0Z"/>'
+ for(let i=0;i<32;i++)art+='<rect x="'+(590+Math.sin(i*6.7)*34+i)+'" y="'+(274+6*i)+'" width="'+(143-i*3)+'" height="3" fill="#ffc098" opacity=".75"/>'
+ art+='<path fill="'+near+'" d="M0 180Q300 260 430 376L750 480H0ZM900 260L785 361L700 380L900 400Z"/>'
+ }
+ if(n===2){
+ for(let i=0;i<85;i++)art+='<circle cx="'+i*157%900+'" cy="'+i*i*23%236+'" r="'+(i%3+.5)/1.5+'" fill="white"/>'
+ art+='<path fill="'+far+'" d="M0 320L320 145L512 318L756 200L900 315V480H0Z"/><path fill="#abbef3" d="M630 261L756 200L850 275L763 245L727 260L750 222Z"/><path fill="'+near+'" d="M0 310L180 260L453 414L585 318L718 365L900 279V480H0Z"/>'
+ }
+ if(n===3)for(let j=0;j<4;j++){
+ let y=185+75*j
+ art+='<path fill="'+(j<2?far:near)+'" opacity="'+(.42+j*.18)+'" d="M0 '+y+' Q225 '+(y-130)+' 450 '+y+' T900 '+(y-30)+'V480H0Z"/>'
+ for(let i=0;i<28;i++)art+='<path fill="'+(j<2?far:near)+'" opacity=".72" d="M'+(900-i*15)+' '+(y-45-i*17%55+Math.sin(i/9)*40)+'l-20 96h40Z"/>'
+ }
+ if(n===4){
+ for(let j=0;j<5;j++)art+='<path fill="'+(j%2?near:sun)+'" opacity=".25" d="M'+(j*204)+' 0l'+(400-j*175)+' 420h155Z"/>'
+ for(let i=0;i<55;i++){let h=28+Math.abs(Math.sin(i*.24)*Math.cos(i*.43))*195;art+='<rect x="'+i*17+'" y="'+(282-h/2)+'" width="9" height="'+h+'" rx="5" fill="'+(i%3?far:near)+'"/>'}
+ }
+ return 'url("data:image/svg+xml,'+encodeURIComponent(art+'</svg>')+'")'
+}
+function decorate(el,settings){
+ el.classList.toggle('photo',!!settings.n)
+ el.style.backgroundSize=settings.n===5?'cover':'100% 100%';el.style.backgroundImage=backdrop(settings.n,settings.photo)
+ el.style.backgroundPosition='center '+(settings.y??50)+'%'
+}
+function home(){
+ document.title=prefs.name||defaultName
+ $('.brand').outerHTML='<button class="brand" onclick="customize(true)" aria-label="修改首页名称"><i>'+icon(1)+'</i><b></b><span>✎</span></button>'
+ $('.brand b').textContent=document.title
+ decorate($('section'),prefs)
+ $('section').insertAdjacentHTML('beforeend','<button class="change" onclick="customize(false)" aria-label="更换今日计划封面">▧ 换封面</button>')
+}
+function customize(focusName){
+ draft={...prefs}
+ let box=document.createElement('dialog')
+ box.innerHTML='<div class=row><b>自定义首页</b><button onclick="this.closest(&quot;dialog&quot;).close()">取消</button></div><label>首页名称<input id=nickname placeholder="熊仔 Studio"></label><div class=row><b>今日计划封面</b><button id=pick>＋ 上传照片</button></div><input hidden type=file accept="image/*" id=filepick><div class=samplecover><small>今日计划</small><h2>找到你的节奏</h2></div><div id=choices></div><label id=align>上下调整<input type=range min=0 max=100></label><small id=notice>仅保存在此浏览器，照片不会上传。</small><div class="row full"><button id=reset>恢复默认</button><button class=go id=apply>保存更改</button></div>'
+ document.body.append(box)
+ box.onclose=()=>{box.remove()}
+ $('#nickname').value=prefs.name||defaultName
+ $('#pick').onclick=()=>$('#filepick').click()
+ $('#filepick').onchange=async function(){
+ let f=this.files[0];if(!f)return
+ let url=URL.createObjectURL(f)
+ let img=new Image();img.src=url
+ $('#apply').disabled=$('#pick').disabled=$('#reset').disabled=true
+ $('#notice').textContent='正在本机处理图片…'
+ try{
+ await img.decode()
+ if(!box.open)return
+ let c=document.createElement('canvas'),scale=Math.min(1,1440/Math.max(img.naturalWidth,img.naturalHeight))
+ c.width=Math.max(1,Math.round(img.naturalWidth*scale));c.height=Math.max(1,Math.round(img.naturalHeight*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height)
+ let data=c.toDataURL('image/jpeg',.83);if(data.length<50)throw Error()
+ draft.photo=data;draft.y=50;choose(5)
+ $('#notice').textContent='图片只保存在本机，可拖动滑块调整位置。'
+ }catch{if(box.open)$('#notice').textContent='图片无法读取，请换用 JPG 或 PNG。'}
+ finally{URL.revokeObjectURL(url);if(box.open){$('#apply').disabled=$('#pick').disabled=$('#reset').disabled=false;this.value=''}}
+ }
+ $('#align input').oninput=e=>{draft.y=e.target.value;decorate($('.samplecover'),draft)}
+ $('#reset').onclick=()=>{$('#nickname').value=defaultName;draft={};choose(0);$('#notice').textContent='保存后将恢复原版并移除自选照片。'}
+ $('#apply').onclick=()=>{
+ draft.name=$('#nickname').value.trim()||defaultName
+ try{localStorage.bearHome=JSON.stringify(draft)}catch{$('#notice').textContent='本机存储空间不足，请换用较小的照片。';return}
+ prefs=draft;box.close();render(6)
+ }
+ choose(draft.n||0);box.showModal()
+ if(focusName){$('#nickname').focus();$('#nickname').select()}
+}
+function choose(n){
+ draft.n=n;decorate($('.samplecover'),draft)
+ $('#align').hidden=n!==5;$('#align input').value=draft.y??50
+ $('#choices').replaceChildren()
+ designs.slice(0,draft.photo?6:5).forEach((name,i)=>{
+ let b=document.createElement('button');b.textContent=(n===i?'✓ ':'')+name
+ b.style.backgroundImage='linear-gradient(#13152a22,#10101ccc),'+backdrop(i,draft.photo)
+ b.setAttribute('aria-pressed',String(n===i));b.onclick=()=>choose(i);$('#choices').append(b)
+ })
+}
+
 function render(n=page){
 document.body.dataset.cat=n<6?n:0
 
@@ -81,7 +186,7 @@ $('header').innerHTML+='<button id=mode title="切换外观：自动、白天、
 theme()
 $('nav').innerHTML=[6,5,7].map((v,j)=>'<button class="'+(v==n?'active':'')+'" onclick="render('+v+')">'+icon(v==7?0:v)+['首页','歌单','日历'][j]+'</button>').join('')
 app.innerHTML='<main></main>';let m=$('main')
-if(n==6){selected='';app.innerHTML='<section><canvas width=700 height=420></canvas><small>今日计划　·　'+info[0]+'</small><h1>找到你的节奏</h1><small>从 5 分钟练声开始</small><br><button onclick="render(1)">▶　开始练声</button></section><button class="full row" onclick="importWeek()">导入周计划 <span class=active>＋</span></button><h2>我的空间</h2><div class=grid>'+names.map((a,j)=>'<button class=tile data-cat="'+j+'" onclick="render('+j+')"><div class=row><i>'+icon(j)+'</i><small>↗</small></div><b>'+a+'</b><small>'+info[j]+'</small></button>').join('')+'</div>';let c=$('canvas').getContext('2d');for(let j=0;j<55;j++){c.beginPath();for(let x=0;x<701;x+=2)c.lineTo(x,215+Math.pow(x/700,.8)*(165*Math.sin(x/85+j/19)+j*2-54));c.strokeStyle='rgba(24,78,43,'+xOpacity(j)+')';c.lineWidth=2;c.stroke()}return}
+if(n==6){selected='';app.innerHTML='<section><canvas width=700 height=420></canvas><small>今日计划　·　'+info[0]+'</small><h1>找到你的节奏</h1><small>从 5 分钟练声开始</small><br><button onclick="render(1)">▶　开始练声</button></section><button class="full row" onclick="importWeek()">导入周计划 <span class=active>＋</span></button><h2>我的空间</h2><div class=grid>'+names.map((a,j)=>'<button class=tile data-cat="'+j+'" onclick="render('+j+')"><div class=row><i>'+icon(j)+'</i><small>↗</small></div><b>'+a+'</b><small>'+info[j]+'</small></button>').join('')+'</div>';let c=$('canvas').getContext('2d');for(let j=0;j<55;j++){c.beginPath();for(let x=0;x<701;x+=2)c.lineTo(x,215+Math.pow(x/700,.8)*(165*Math.sin(x/85+j/19)+j*2-54));c.strokeStyle='rgba(24,78,43,'+xOpacity(j)+')';c.lineWidth=2;c.stroke()}home();return}
 m.innerHTML='<p>'+(info[n]||'按练习日汇总 · 凌晨 4 点换日')+'</p>'
 if(n==0)m.innerHTML='<div class=row><input aria-label="计划日期" type=date value="'+day+'" onchange="selected=this.value;render()"><button class=go onclick="importWeek()">导入周计划</button></div><p>'+info[0]+'　<button onclick="selected=today;render()">回到今天</button></p><article>'+d.tasks.map((a,j)=>'<div class="row line '+(d.done.includes(a)?'checked':'')+'" data-cat="'+taskInfo(a).id+'"><button onclick="toggle('+j+')" class="'+(d.done.includes(a)?'active':'')+'">'+taskLabel(a,d.done.includes(a))+'</button><button aria-label="删除" onclick="removeTask('+j+')">×</button></div>').join('')+'<form class=row onsubmit="event.preventDefault();addTask()"><input maxlength=50 placeholder="添加计划"><button class=go>＋</button></form></article><p>每天凌晨 4 点开启新计划，方便跨夜演出。</p>'
 if(n==1||n==4)clock(n)
