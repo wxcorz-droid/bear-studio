@@ -47,6 +47,17 @@ dialog button{padding:11px 14px}dialog label{font-size:14px}dialog .row{margin:8
 #choices button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}
 #apply{flex:1}#align input{padding:0}
 #listen{width:100%}#player a{padding:12px 16px;text-decoration:none;border-radius:14px}#player b,.clip span{overflow-wrap:anywhere;text-align:left}.clip small{flex:none}.recorder button{flex:1;padding:14px 6px}#finish{background:#a42245;color:white}button:disabled:not(.entry){opacity:.5}.recordLink{background:var(--rose);color:var(--on);font-weight:600}#player{scroll-margin-bottom:105px}.recorder .big{margin:14px 0}
+section button.growthTap{position:absolute;inset:0;width:100%;height:100%;background:transparent;margin:0;border-radius:inherit;z-index:1}
+section button:not(.growthTap){z-index:2}#growthHint{display:inline-block;font-weight:600;letter-spacing:.4px}
+.styles button{flex:1;padding:12px 2px;font-size:14px}.styles button[aria-pressed=true]{background:var(--accent);color:var(--on);font-weight:bold}
+.garden{margin:15px 0;background:#12161f;border-radius:26px;overflow:hidden;color:white}
+.garden svg{display:block;width:100%;height:auto}
+.level{padding:18px 22px}.level b{color:var(--glow);font-size:19px}.level small{color:#dddfe5}.level span{font-size:14px}
+.segments{display:flex;gap:5px;margin:14px 0 9px}.segments i{flex:1;margin:0;height:7px;width:auto;background:#383e49}.segments .filled{background:var(--glow)}
+.records>div{text-align:center;flex:1;background:var(--panel);border-radius:17px;padding:14px 0}.records b{display:block;font-size:24px}
+.recent{padding:13px}.recent .row button{padding:8px 11px;font-size:13px}.week{display:grid;grid-template-columns:repeat(7,1fr);margin-top:10px}.week button{background:none;padding:4px 0;min-width:0}.week span{display:grid;place-items:center;border-radius:50%;width:32px;height:32px;margin:5px auto;background:var(--control);font-size:14px}.week .hit{background:var(--accent);color:var(--on)}
+@media(min-width:700px){.garden{display:flex;align-items:center}.garden svg{width:54%}.level{flex:1}}
+@media(max-width:370px){.week span{width:27px;height:27px}}
 </style><header></header><div id="app"></div><nav></nav>
 <script>
 const $=s=>document.querySelector(s),app=$('#app'),names=['个人管理','声乐训练','乐理课堂','英语课堂','体态训练','歌手助手'],colors=['#cafa99','#b9adff','#ffbf85','#90ccff','#84e8d5','#ffaabd'],paths=['M4 5h16v16H4zM8 3v4m8-4v4M4 11h16m-12 4h3','M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4','M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0m11-2a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 6v15','M10 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M3 9l9 2 9-2m-9 2v4l-5 7m5-7 5 7','M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0zM5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8','M3 10l9-7 9 7v11h-7v-7h-4v7H3z','M4 20v-6m8 6V4m8 16V9','M15 5l-7 7 7 7']
@@ -190,6 +201,8 @@ async function readTakes(){
  takes=(await storeClip('getAllKeys')).reverse()
  if($('#takeList'))showTakes()
  if(page===7)calendar(selected||today)
+ if(page===8)growth()
+ if(page===6)coverStats()
 }
 function initVoice(){
  function fail(){dbError=true;if($('#takeList'))showTakes()}
@@ -298,6 +311,75 @@ function finishTake(){
 }
 window.addEventListener('beforeunload',e=>{if(session){e.preventDefault();e.returnValue=''}})
 
+let look=Number(localStorage.bearLook||0)
+const looks=['成长树','星座图','黑胶唱片'],inks=['#bafaab','#c4c1ff','#ffd1a1']
+function progressDays(){
+ const out=new Set(takes.map(t=>t[0]).filter(k=>k<=today))
+ for(let [k,a] of Object.entries(db.days))if(k<=today&&(a.done.length||a.count.some(Boolean)))out.add(k)
+ return out
+}
+function coverStats(){
+ let el=$('#growthHint');if(!el)return
+ let days=progressDays()
+ el.textContent='我的成长  ·  '+days.size+' 天  '+(days.has(today)?'✓':'')+'  ›'
+}
+function illustration(style,n){
+ const lit=n%7,lv=Math.floor(n/7)+1
+ const repeat=(count,f)=>Array.from({length:count},(_,i)=>f(i)).join('')
+ const dot=(x,y,r,c,o=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" opacity="'+o+'"/>'
+ const star=(x,y,r,c)=>'<path transform="translate('+x+' '+y+') scale('+r/10+')" d="M0 -11 Q1 -1 10 0 Q1 1 0 11 Q-1 1 -10 0 Q-1 -1 0 -11" fill="'+c+'"/>'
+ let palette=[['#123a36','#3d8d75'],['#131638','#423f86'],['#331e33','#a14a4a']][style]
+ let svg='<svg aria-hidden="true" viewBox="0 0 360 217"><defs><radialGradient id="sky"><stop stop-color="'+palette[1]+'"/><stop offset="1" stop-color="'+palette[0]+'"/></radialGradient><linearGradient id="vinyl" x2="1" y2="1"><stop stop-color="#0d1121"/><stop offset=".32" stop-color="#514354"/><stop offset=".49" stop-color="#10101d"/><stop offset=".8" stop-color="#372739"/><stop offset="1" stop-color="#120d16"/></linearGradient></defs><path fill="url(#sky)" d="M0 0H360V217H0Z"/>'
+ svg+=repeat(Math.min(lv-1,10),i=>star(16+13*i,16,5,inks[style]))
+ svg+=repeat(52,i=>dot((i*173+35)%360,(i*i*37+5)%215,i%3*.46+.45,'white',.18+i%6*.09))
+ if(style===0){
+ svg+=dot(278,43,19,'#fff1be',.92)+'<path fill="#163c39" d="M0 148Q55 113 150 170T360 130V217H0Z"/><path fill="#235548" d="M0 198Q163 146 360 184V217H0Z"/>'
+ svg+=repeat(46,i=>dot(i*113%360,182+i*7%32,1.6,i%2?'#dbfd9f':'#89c799',.65))
+ let size=Math.min(1,.33+n*.078)
+ svg+='<g transform="translate(180 182) scale('+size+')"><path d="M-10 0Q0 -52 -4 -120Q8 -60 10 0" fill="#ffe1a2"/>'
+ let pos=[[-28,-63],[26,-77],[-48,-96],[47,-102],[-28,-125],[25,-134],[0,-147]]
+ for(let i=0;i<Math.min(7,n+2);i++){
+ let [x,y]=pos[i];svg+='<path d="M0 '+(y+34)+'Q'+x+' '+(y+14)+' '+x+' '+y+'" stroke="#e1bc7b" stroke-width="4" fill="none"/>'
+ svg+=dot(x,y,24,['#69bd80','#8ed675','#47a97c'][i%3])+dot(x-5,y-6,17,['#a1e67a','#ceee7a','#79d58f'][i%3])
+ if(i<lit)svg+=dot(x+5,y+6,7,['#ff8e57','#f88898','#ffbe23'][lv%3])+dot(x+3,y+4,2,'#fff6cc')
+ }
+ svg+='</g>'+repeat(Math.min(n,18),i=>star(55+i*53%245,52+i*41%117,4,'#ffef96'))
+ }else if(style===1){
+ let pts=[[51,131],[88,61],[136,95],[183,47],[204,128],[258,163],[305,82]]
+ svg+=repeat(45,i=>dot(i*147%360,i*41%217,.8,'#fff',.55))
+ svg+='<ellipse cx="180" cy="110" rx="174" ry="52" fill="none" stroke="#bdaaff" opacity=".25" transform="rotate(-18 180 110)"/>'
+ let count=lit
+ for(let i=0;i<7;i++){
+ let [x,y]=pts[i],on=i<count
+ if(i)svg+='<path d="M'+pts[i-1].join(' ')+' L'+x+' '+y+'" stroke="'+(on?'#d6d4ff':'#847fc1')+'" stroke-dasharray="'+(on?'0':'4 5')+'"/>'
+ svg+=dot(x,y,17,on?'#9eabff':'#504da1',.28)+star(x,y,on?13:6,on?'#fff8be':'#aca8db')
+ }
+ }else{
+ svg+=repeat(43,i=>{let h=13+Math.abs(Math.sin(i*.67)*Math.cos(i*.19))*93;return '<rect x="'+(10+i*8)+'" y="'+(108-h/2)+'" width="4" height="'+h+'" rx="2" fill="#ffc29b" opacity=".45"/>'})
+ svg+=dot(180,108,89,'url(#vinyl)')+repeat(19,i=>'<circle cx="180" cy="108" r="'+(38+i*2.6)+'" fill="none" stroke="#ffffff" opacity=".12"/>')+dot(180,108,35,'#f59c71')+dot(180,108,6,'#28192a')
+ svg+=repeat(7,i=>'<circle cx="180" cy="108" r="95" fill="none" stroke="'+(i<lit?'#ffdaa9':'#ffffff36')+'" stroke-width="4" stroke-dasharray="77 530" transform="rotate('+(i*360/7-90)+' 180 108)"/>')
+ svg+='<path d="M294 42V104L247 158" fill="none" stroke="#e9d9cd" stroke-width="5" stroke-linecap="round"/>'+dot(294,42,11,'#fff0cd')+dot(294,42,5,'#53374b')
+ }
+ return svg+'</svg>'
+}
+function setLook(i){look=i;localStorage.bearLook=i;growth()}
+function openDay(k){selected=k;render(7)}
+function growth(){
+ let days=progressDays(),total=days.size,lv=Math.floor(total/7)+1,part=total%7,streak=0,best=0,run=0,last=''
+ let start=days.has(today)?today:shifted(today,-1)
+ while(days.has(shifted(start,-streak)))streak++
+ for(let k of [...days].sort()){run=last&&shifted(last,1)===k?run+1:1;best=Math.max(best,run);last=k}
+ let week=Array.from({length:7},(_,i)=>shifted(today,i-6)),active=week.filter(k=>days.has(k)).length
+ let text=['再浇灌 '+(7-part)+' 天，成长树升到下一级','再点亮 '+(7-part)+' 颗星，完成下一组星座','再练 '+(7-part)+' 天，收藏下一张唱片'][look]
+ let m=$('main')
+ m.innerHTML='<div class="row styles">'+looks.map((s,i)=>'<button aria-pressed="'+(i===look)+'" onclick="setLook('+i+')">'+s+'</button>').join('')+'</div>'+
+ '<div class=garden style="--glow:'+inks[look]+'">'+illustration(look,total)+'<div class=level><div class=row><b>Lv. '+lv+'　'+looks[look]+'</b><span>累计 '+total+' 天</span></div><div class=segments>'+Array.from({length:7},(_,i)=>'<i class="'+(i<part?'filled':'')+'"></i>').join('')+'</div><small>'+text+'</small></div></div>'+
+ '<div class="row records">'+[[streak,'当前连续'],[best,'最长连续'],[active,'近 7 天']].map(([v,t])=>'<div><b>'+v+' <small>天</small></b><small>'+t+'</small></div>').join('')+'</div>'+
+ '<article class=recent><div class=row><b>最近一周</b><button class=active onclick="openDay(today)">查看月历 ›</button></div><div class=week>'+week.map(k=>'<button onclick="openDay(\''+k+'\')" aria-label="'+k+(days.has(k)?' 已打卡':' 未打卡')+'"><small>'+(k===today?'今天':'周'+'日一二三四五六'[new Date(k+'T12:00:00').getDay()])+'</small><span class="'+(days.has(k)?'hit':'')+'">'+(days.has(k)?'✓':Number(k.slice(-2)))+'</span></button>').join('')+'</div></article>'+
+ '<button class="full go" onclick="openDay(today)">'+(days.has(today)?'✓ 今天已打卡 · 查看记录':'去完成今天的打卡')+'</button>'+
+ '<p>每天完成一项计划、一次应用内练习或保存录音，就能累积 1 天。每满 7 天升一级，中断不会扣等级。凌晨 4 点换日，补签和撤销会同步更新。</p>'
+}
+
 function render(n=page){
  if(session)return
  closeAudio()
@@ -306,12 +388,12 @@ document.body.dataset.cat=n<6?n:0
 
 clearInterval(timer);page=n;let date=new Date();date.setHours(date.getHours()-4);today=date.toLocaleDateString('sv-SE');day=n===0&&selected?selected:today;d=db.days[day]??={tasks:[],done:[],count:[0,0,0,0,0,0]}
 let info=[d.done.length+' / '+d.tasks.length+' 项完成',d.count[1]+' 次练习',d.count[2]+' 题答对',d.count[3]+' 次跟读',d.count[4]+' 组完成',db.songs.length+' 首歌曲']
-$('header').innerHTML=n==6?'<b class=brand><i>'+icon(1)+'</i>熊仔 Studio</b><small>'+date.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})+'</small>':'<button onclick="render(6)">'+icon(8)+'</button><b>'+(names[n]||'日历打卡')+'</b>'
+$('header').innerHTML=n==6?'<b class=brand><i>'+icon(1)+'</i>熊仔 Studio</b><small>'+date.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})+'</small>':'<button onclick="render(6)">'+icon(8)+'</button><b>'+(names[n]||(n===8?'我的成长':'日历打卡'))+'</b>'
 $('header').innerHTML+='<button id=mode title="切换外观：自动、白天、夜间" onclick="switchMode()"></button>'
 theme()
 $('nav').innerHTML=[6,5,7].map((v,j)=>'<button class="'+(v==n?'active':'')+'" onclick="render('+v+')">'+icon(v==7?0:v)+['首页','歌手助手','日历'][j]+'</button>').join('')
 app.innerHTML='<main></main>';let m=$('main')
-if(n==6){selected='';app.innerHTML='<section><canvas width=700 height=420></canvas><small>今日计划　·　'+info[0]+'</small><h1>找到你的节奏</h1><small>从 5 分钟练声开始</small><br><button onclick="render(1)">▶　开始练声</button></section><button class="full row" onclick="importWeek()">导入周计划 <span class=active>＋</span></button><h2>我的空间</h2><div class=grid>'+names.map((a,j)=>'<button class=tile data-cat="'+j+'" onclick="render('+j+')"><div class=row><i>'+icon(j)+'</i><small>↗</small></div><b>'+a+'</b><small>'+info[j]+'</small></button>').join('')+'</div>';let c=$('canvas').getContext('2d');for(let j=0;j<55;j++){c.beginPath();for(let x=0;x<701;x+=2)c.lineTo(x,215+Math.pow(x/700,.8)*(165*Math.sin(x/85+j/19)+j*2-54));c.strokeStyle='rgba(24,78,43,'+xOpacity(j)+')';c.lineWidth=2;c.stroke()}home();return}
+if(n==6){selected='';app.innerHTML='<section><canvas width=700 height=420></canvas><small>今日计划　·　'+info[0]+'</small><h1>找到你的节奏</h1><small id=growthHint></small><button class=growthTap aria-label="查看我的成长" onclick="render(8)"></button><br><button onclick="render(1)">▶　开始练声</button></section><button class="full row" onclick="importWeek()">导入周计划 <span class=active>＋</span></button><h2>我的空间</h2><div class=grid>'+names.map((a,j)=>'<button class=tile data-cat="'+j+'" onclick="render('+j+')"><div class=row><i>'+icon(j)+'</i><small>↗</small></div><b>'+a+'</b><small>'+info[j]+'</small></button>').join('')+'</div>';let c=$('canvas').getContext('2d');for(let j=0;j<55;j++){c.beginPath();for(let x=0;x<701;x+=2)c.lineTo(x,215+Math.pow(x/700,.8)*(165*Math.sin(x/85+j/19)+j*2-54));c.strokeStyle='rgba(24,78,43,'+xOpacity(j)+')';c.lineWidth=2;c.stroke()}home();coverStats();return}
 m.innerHTML='<p>'+(info[n]||'按练习日汇总 · 凌晨 4 点换日')+'</p>'
 if(n==0)m.innerHTML='<div class=row><input aria-label="计划日期" type=date value="'+day+'" onchange="selected=this.value;render()"><button class=go onclick="importWeek()">导入周计划</button></div><p>'+info[0]+'　<button onclick="selected=today;render()">回到今天</button></p><article>'+d.tasks.map((a,j)=>'<div class="row line '+(d.done.includes(a)?'checked':'')+'" data-cat="'+taskInfo(a).id+'"><button onclick="toggle('+j+')" class="'+(d.done.includes(a)?'active':'')+'">'+taskLabel(a,d.done.includes(a))+'</button><button aria-label="删除" onclick="removeTask('+j+')">×</button></div>').join('')+'<form class=row onsubmit="event.preventDefault();addTask()"><input maxlength=50 placeholder="添加计划"><button class=go>＋</button></form></article><p>每天凌晨 4 点开启新计划，方便跨夜演出。</p>'
 if(n==1||n==4)clock(n)
@@ -320,6 +402,7 @@ if(n==3)english()
 if(n==5){songs();$('main').insertAdjacentHTML('afterbegin','<button class="row full recordLink" onclick="studio()">'+icon(5)+' 练声录音与回听 <span>›</span></button>')}
 if(n===1)$('main').insertAdjacentHTML('beforeend','<button class="full recordLink" onclick="studio()">🎙️ 进入练声录音</button>')
 if(n==7)calendar(selected||today)
+if(n===8)growth()
 }
 function shifted(k,delta,month=0){
  let date=new Date(k+'T12:00:00')
