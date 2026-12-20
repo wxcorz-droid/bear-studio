@@ -9,7 +9,7 @@ body, [data-cat="0"]{--accent:var(--lime)}
 [data-cat="1"]{--accent:var(--violet)}[data-cat="2"]{--accent:var(--orange)}[data-cat="3"]{--accent:var(--sky)}[data-cat="4"]{--accent:var(--mint)}[data-cat="5"]{--accent:var(--rose)}
 button,input,textarea,select{background:var(--control);color:var(--ink)}
 nav{background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(18px);border-color:var(--line)}
-nav button{background:none;color:var(--sub)}
+nav button{background:none;color:var(--sub);padding-inline:15px}
 small,p,.month small{color:var(--sub)}
 article,.tile,.chip,.entry,.line[data-cat],header button,.full.row{background:var(--panel);background:linear-gradient(120deg,color-mix(in srgb,var(--accent) var(--strong),var(--panel)),color-mix(in srgb,var(--accent) var(--soft),var(--panel)));border:1px solid color-mix(in srgb,var(--accent) 18%,transparent)}
 article{background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
@@ -46,6 +46,7 @@ dialog button{padding:11px 14px}dialog label{font-size:14px}dialog .row{margin:8
 #choices button{font-size:12px;padding:32px 0 8px;color:white;border-radius:12px}
 #choices button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}
 #apply{flex:1}#align input{padding:0}
+#listen{width:100%}#player a{padding:12px 16px;text-decoration:none;border-radius:14px}#player b,.clip span{overflow-wrap:anywhere;text-align:left}.clip small{flex:none}.recorder button{flex:1;padding:14px 6px}#finish{background:#a42245;color:white}button:disabled:not(.entry){opacity:.5}.recordLink{background:var(--rose);color:var(--on);font-weight:600}#player{scroll-margin-bottom:105px}.recorder .big{margin:14px 0}
 </style><header></header><div id="app"></div><nav></nav>
 <script>
 const $=s=>document.querySelector(s),app=$('#app'),names=['个人管理','声乐训练','乐理课堂','英语课堂','体态训练','歌手助手'],colors=['#cafa99','#b9adff','#ffbf85','#90ccff','#84e8d5','#ffaabd'],paths=['M4 5h16v16H4zM8 3v4m8-4v4M4 11h16m-12 4h3','M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4','M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0m11-2a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 6v15','M10 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M3 9l9 2 9-2m-9 2v4l-5 7m5-7 5 7','M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0zM5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8','M3 10l9-7 9 7v11h-7v-7h-4v7H3z','M4 20v-6m8 6V4m8 16V9','M15 5l-7 7 7 7']
@@ -176,7 +177,131 @@ function choose(n){
  })
 }
 
+let takes=[],session=null,clipURL='',voiceDB,dbError=false
+function storeClip(action,...args){
+ return new Promise((resolve,reject)=>{
+ let tx=voiceDB.transaction('clips',action==='get'||action==='getAllKeys'?'readonly':'readwrite')
+ let req=tx.objectStore('clips')[action](...args)
+ tx.oncomplete=()=>resolve(req.result)
+ tx.onabort=()=>reject(tx.error)
+ })
+}
+async function readTakes(){
+ takes=(await storeClip('getAllKeys')).reverse()
+ if($('#takeList'))showTakes()
+ if(page===7)calendar(selected||today)
+}
+function initVoice(){
+ function fail(){dbError=true;if($('#takeList'))showTakes()}
+ try{
+ let req=indexedDB.open('bear-studio-voice',1)
+ req.onupgradeneeded=()=>req.result.createObjectStore('clips')
+ req.onsuccess=()=>{voiceDB=req.result;readTakes().catch(fail)}
+ req.onerror=fail
+ }catch{fail()}
+}
+function recDate(t){let v=new Date(t);v.setHours(v.getHours()-4);return v.toLocaleDateString('sv-SE')}
+function recTime(t){return new Date(t).toTimeString().slice(0,5)}
+function elapsed(ms){let s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function closeAudio(){
+ let el=$('#listen');if(el){el.pause();el.removeAttribute('src');el.load()}
+ if(clipURL)URL.revokeObjectURL(clipURL);clipURL=''
+}
+function studio(filter=''){
+ if(session)return
+ render(5)
+ $('main').innerHTML='<article class="center recorder"><b>练声录音</b><div class=big id=counter>00:00</div><input id=takeName maxlength=55 placeholder="练习名称（可选）" aria-label="练习名称"><div class="row full"><button class=go id=record onclick="beginTake()">● 开始录音</button><button id=finish hidden onclick="finishTake()">■ 停止并保存</button></div><p id=recStatus role=status>录音时请保持页面开启，避免锁屏。</p></article><div id=player></div><div class=row><b>录音记录</b><button onclick="render(5)">返回歌单</button></div><div class=row><input type=date aria-label="录音日期" id=recDay onchange="showTakes()"><button onclick="allTakes()">全部</button></div><div id=takeList></div><small>凌晨 4 点换日 · 仅存于此浏览器。清除网站数据会删除录音，请及时导出。</small>'
+ $('#recDay').value=filter;showTakes()
+}
+function allTakes(){$('#recDay').value='';showTakes()}
+function showTakes(){
+ let pick=$('#recDay').value,list=$('#takeList')
+ list.replaceChildren()
+ let previous=''
+ for(let key of takes){
+ if(pick&&key[0]!==pick)continue
+ if(previous!==key[0]){let label=document.createElement('p');previous=label.textContent=key[0];list.append(label)}
+ let b=document.createElement('button');b.className='row full clip'
+ b.innerHTML='<span>▶　'+esc(key[3])+'</span><small>'+recTime(key[1])+' · '+elapsed(key[2])+'</small>'
+ b.onclick=async()=>{if(session)return;try{let blob=await storeClip('get',key);if(!session&&list.isConnected&&blob)listen(key,blob,true)}catch{alert('无法读取录音')}}
+ list.append(b)
+ }
+ if(!previous)list.innerHTML='<p>'+(dbError?'浏览器存储不可用，请在录音后立即导出。':'还没有录音')+'</p>'
+}
+function listen(key,blob,saved){
+ closeAudio()
+ let p=$('#player'),ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm'
+ clipURL=URL.createObjectURL(blob)
+ p.innerHTML='<article><b>'+esc(key[3])+'</b><p>'+key[0]+' · '+recTime(key[1])+' · '+elapsed(key[2])+'</p><audio id=listen controls playsinline preload=metadata></audio><div class="row full"><a class=go>导出录音</a>'+(saved?'<button id=deleteClip>删除</button>':'')+'</div></article>'
+ $('#listen').src=clipURL
+ let a=$('#player a');a.href=clipURL;a.download=key[0]+'-'+key[1]+'-'+key[3].replace(/[\\/:*?"<>|]/g,'_')+'.'+ext
+ if(saved)$('#deleteClip').onclick=async()=>{
+ if(!confirm('删除这条录音？删除后无法恢复。'))return
+ try{await storeClip('delete',key);closeAudio();p.replaceChildren();await readTakes();if($('#recStatus'))$('#recStatus').textContent='已删除录音'}catch{alert('删除失败')}
+ }
+ p.scrollIntoView({block:'nearest'})
+}
+function lockRec(v){
+ document.querySelectorAll('header button,nav button,main button:not(#record):not(#finish),#recDay,#takeName').forEach(el=>el.disabled=v)
+}
+function resetRec(msg){
+ if(session){clearInterval(session.tick);session.stream?.getTracks().forEach(t=>t.stop())}
+ session=null;lockRec(false)
+ $('#record').disabled=false;$('#record').textContent='● 开始录音';$('#finish').hidden=true;$('#recStatus').textContent=msg
+}
+async function beginTake(){
+ let btn=$('#record'),status=$('#recStatus')
+ if(session){
+ let s=session
+ try{
+ if(s.rec.state==='recording'){s.rec.pause();s.total+=performance.now()-s.start;btn.textContent='继续';status.textContent='已暂停'}
+ else if(s.rec.state==='paused'){s.rec.resume();s.start=performance.now();btn.textContent='暂停';status.textContent='正在录音'}
+ }catch{finishTake()}
+ return
+ }
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent='无法启用录音，请使用 Safari 打开在线版。';return}
+ if($('#player a')&&!$('#deleteClip')&&!confirm('上一条录音未保存，开始新录音将丢失它。已导出并继续？'))return
+ closeAudio();$('#player').replaceChildren()
+ let s=session={total:0,parts:[]}
+ lockRec(true);btn.disabled=true;status.textContent='请允许使用麦克风…'
+ try{
+ s.stream=await navigator.mediaDevices.getUserMedia({audio:true})
+ let mime=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported?.(t))
+ let r=s.rec=new MediaRecorder(s.stream,mime?{mimeType:mime}:{})
+ r.ondataavailable=e=>{if(e.data.size)s.parts.push(e.data)}
+ r.onerror=()=>{s.interrupted=true;finishTake()}
+ r.onstop=async()=>{
+ if(session!==s)return
+ if(!s.ending)s.interrupted=true
+ clearInterval(s.tick);s.stream.getTracks().forEach(t=>t.stop())
+ btn.disabled=true;$('#finish').hidden=true
+ if(!s.parts.length){resetRec('没有录到声音，请重新录制。');return}
+ let blob=new Blob(s.parts,{type:s.parts[0].type||r.mimeType})
+ let key=[recDate(s.time),s.time,Math.round(s.total||performance.now()-s.start),s.name]
+ let saved=false
+ try{await storeClip('put',blob,key);saved=true;$('#recDay').value=key[0];await readTakes()}catch{}
+ resetRec(saved?(s.interrupted?'录音中断，已保存收到的片段':'已保存 · 可在日历中回听'):'本机保存失败，请立即导出录音。')
+ $('#counter').textContent=elapsed(key[2]);$('#takeName').value='';listen(key,blob,saved)
+ }
+ s.time=Date.now();s.start=performance.now();s.name=$('#takeName').value.trim()||'练声录音'
+ r.start();btn.disabled=false;btn.textContent='暂停';$('#finish').hidden=false;status.textContent='正在录音 · 保持页面开启'
+ $('#counter').textContent='00:00'
+ s.tick=setInterval(()=>{$('#counter').textContent=elapsed(s.total+(r.state==='recording'?performance.now()-s.start:0))},200)
+ }catch(e){resetRec(e.name==='NotAllowedError'?'麦克风未获授权，请在浏览器的网站设置中允许麦克风。':'无法启动麦克风，请检查设备或关闭其他录音应用。')}
+}
+function finishTake(){
+ let s=session;if(!s?.rec||s.ending)return
+ let r=s.rec;s.ending=true
+ if(r.state==='recording')s.total+=performance.now()-s.start
+ clearInterval(s.tick);$('#record').disabled=true;$('#finish').hidden=true;$('#recStatus').textContent='保存中…'
+ if(r.state!=='inactive')r.stop()
+}
+window.addEventListener('beforeunload',e=>{if(session){e.preventDefault();e.returnValue=''}})
+
 function render(n=page){
+ if(session)return
+ closeAudio()
+
 document.body.dataset.cat=n<6?n:0
 
 clearInterval(timer);page=n;let date=new Date();date.setHours(date.getHours()-4);today=date.toLocaleDateString('sv-SE');day=n===0&&selected?selected:today;d=db.days[day]??={tasks:[],done:[],count:[0,0,0,0,0,0]}
@@ -184,7 +309,7 @@ let info=[d.done.length+' / '+d.tasks.length+' 项完成',d.count[1]+' 次练习
 $('header').innerHTML=n==6?'<b class=brand><i>'+icon(1)+'</i>熊仔 Studio</b><small>'+date.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'})+'</small>':'<button onclick="render(6)">'+icon(8)+'</button><b>'+(names[n]||'日历打卡')+'</b>'
 $('header').innerHTML+='<button id=mode title="切换外观：自动、白天、夜间" onclick="switchMode()"></button>'
 theme()
-$('nav').innerHTML=[6,5,7].map((v,j)=>'<button class="'+(v==n?'active':'')+'" onclick="render('+v+')">'+icon(v==7?0:v)+['首页','歌单','日历'][j]+'</button>').join('')
+$('nav').innerHTML=[6,5,7].map((v,j)=>'<button class="'+(v==n?'active':'')+'" onclick="render('+v+')">'+icon(v==7?0:v)+['首页','歌手助手','日历'][j]+'</button>').join('')
 app.innerHTML='<main></main>';let m=$('main')
 if(n==6){selected='';app.innerHTML='<section><canvas width=700 height=420></canvas><small>今日计划　·　'+info[0]+'</small><h1>找到你的节奏</h1><small>从 5 分钟练声开始</small><br><button onclick="render(1)">▶　开始练声</button></section><button class="full row" onclick="importWeek()">导入周计划 <span class=active>＋</span></button><h2>我的空间</h2><div class=grid>'+names.map((a,j)=>'<button class=tile data-cat="'+j+'" onclick="render('+j+')"><div class=row><i>'+icon(j)+'</i><small>↗</small></div><b>'+a+'</b><small>'+info[j]+'</small></button>').join('')+'</div>';let c=$('canvas').getContext('2d');for(let j=0;j<55;j++){c.beginPath();for(let x=0;x<701;x+=2)c.lineTo(x,215+Math.pow(x/700,.8)*(165*Math.sin(x/85+j/19)+j*2-54));c.strokeStyle='rgba(24,78,43,'+xOpacity(j)+')';c.lineWidth=2;c.stroke()}home();return}
 m.innerHTML='<p>'+(info[n]||'按练习日汇总 · 凌晨 4 点换日')+'</p>'
@@ -192,7 +317,8 @@ if(n==0)m.innerHTML='<div class=row><input aria-label="计划日期" type=date v
 if(n==1||n==4)clock(n)
 if(n==2)quiz()
 if(n==3)english()
-if(n==5)songs()
+if(n==5){songs();$('main').insertAdjacentHTML('afterbegin','<button class="row full recordLink" onclick="studio()">'+icon(5)+' 练声录音与回听 <span>›</span></button>')}
+if(n===1)$('main').insertAdjacentHTML('beforeend','<button class="full recordLink" onclick="studio()">🎙️ 进入练声录音</button>')
 if(n==7)calendar(selected||today)
 }
 function shifted(k,delta,month=0){
@@ -208,15 +334,17 @@ function calendar(k){
  for(let x of '一二三四五六日')grid+='<small>'+x+'</small>'
  grid+='<span></span>'.repeat((new Date(first+'T12:00:00').getDay()+6)%7)
  for(let key=first;key<next;key=shifted(key,1)){
-  let a=db.days[key],done=a&&(a.done.length||a.count.some(Boolean)),todo=a&&a.tasks.length>a.done.length
+  let a=db.days[key],done=takes.some(v=>v[0]===key)||a&&(a.done.length||a.count.some(Boolean)),todo=a&&a.tasks.length>a.done.length
   if(done)hits++
   if(todo)planned++
   grid+='<button class="date '+(key==today?'now ':'')+(key==k?'pick':'')+'" aria-label="'+key+(done?' 已打卡':'')+(todo?' 有待办':'')+'" onclick="calendar(\''+key+'\')">'+Number(key.slice(-2))+'<div>'+(done?'<em></em>':'')+(todo?'<em class=pending></em>':'')+'</div></button>'
  }
  let quick=['昨天','今天','明天'].map((label,i)=>{let key=shifted(today,i-1);return '<button class="'+(key==k?'go':'')+'" onclick="calendar(\''+key+'\')">'+label+'</button>'}).join('')
  let a=db.days[k]||{tasks:[],done:[],count:[]},stats=a.count.map((v,i)=>v?['','练声 ','乐理答对 ','英语跟读 ','体态训练 '][i]+v+['',' 次',' 题',' 次',' 组'][i]:'').filter(Boolean)
+ let clips=takes.filter(v=>v[0]===k)
  let tasks=a.tasks.map((task,i)=>{let checked=a.done.includes(task);return '<button data-cat="'+taskInfo(task).id+'" class="entry '+(checked?'checked':'')+'" onclick="markDay('+i+')" '+(k>today?'disabled':'')+'>'+taskLabel(task,checked)+'</button>'}).join('')
- $('main').innerHTML='<div class="row quick">'+quick+'</div><article class=month><div class=row><button aria-label="上个月" onclick="calendar(\''+shifted(first,0,-1)+'\')">‹</button><b>'+month.slice(0,4)+' 年 '+Number(month.slice(5))+' 月</b><button aria-label="下个月" onclick="calendar(\''+next+'\')">›</button></div><div class=dates>'+grid+'</div><small><em></em> 已打卡 '+hits+' 天　　 <em class=pending></em> 有待办 '+planned+' 天</small></article><div class=row><b>'+Number(k.slice(5,7))+' 月 '+Number(k.slice(8))+' 日 · 周'+'日一二三四五六'[new Date(k+'T12:00:00').getDay()]+'</b><button class=active onclick="render(0)">管理计划 ＋</button></div><p>'+ (a.tasks.length?'完成 '+a.done.length+' / '+a.tasks.length+' 项　':'')+'</p><div class=stats>'+stats.map(chip).join('')+'</div>'+tasks+(!tasks&&!stats.length?'<p>'+(k<today?'当天没有打卡记录':'当天还没有安排')+'</p>':'')+'<small>凌晨 4 点换日 · 记录仅保存在当前浏览器</small>'
+ $('main').innerHTML='<div class="row quick">'+quick+'</div><article class=month><div class=row><button aria-label="上个月" onclick="calendar(\''+shifted(first,0,-1)+'\')">‹</button><b>'+month.slice(0,4)+' 年 '+Number(month.slice(5))+' 月</b><button aria-label="下个月" onclick="calendar(\''+next+'\')">›</button></div><div class=dates>'+grid+'</div><small><em></em> 已打卡 '+hits+' 天　　 <em class=pending></em> 有待办 '+planned+' 天</small></article><div class=row><b>'+Number(k.slice(5,7))+' 月 '+Number(k.slice(8))+' 日 · 周'+'日一二三四五六'[new Date(k+'T12:00:00').getDay()]+'</b><button class=active onclick="render(0)">管理计划 ＋</button></div><p>'+ (a.tasks.length?'完成 '+a.done.length+' / '+a.tasks.length+' 项　':'')+'</p><div class=stats>'+stats.map(chip).join('')+'</div>'+(clips.length?'<button class="full recordLink" id=listenDay>🎙️ 回听当天录音 · '+clips.length+' 条</button>':'')+tasks+(!clips.length&&!tasks&&!stats.length?'<p>'+(k<today?'当天没有打卡记录':'当天还没有安排')+'</p>':'')+'<small>凌晨 4 点换日 · 记录仅保存在当前浏览器</small>'
+ if(clips.length)$('#listenDay').onclick=()=>studio(k)
 }
 function markDay(i){
  let a=db.days[selected],v=a.tasks[i]
@@ -265,4 +393,5 @@ function songs(){$('main').innerHTML+='<button class="go full" onclick="edit()">
 function edit(j){let a=db.songs[j]||{title:'',key:'',text:''};$('main').innerHTML='<form><input required placeholder="歌名"><input placeholder="调性，例如 G"><textarea placeholder="粘贴歌词或舞台提示"></textarea><button class="go full">保存</button><button type=button class=full onclick="render()">取消</button></form>';let f=$('form');[f[0].value,f[1].value,f[2].value]=[a.title,a.key,a.text];f.onsubmit=e=>{e.preventDefault();db.songs[j??db.songs.length]={title:f[0].value,key:f[1].value,text:f[2].value};save();render()};if(j!=null){let b=document.createElement('button');b.textContent='删除歌曲';b.onclick=()=>{if(confirm('删除这首歌？')){db.songs.splice(j,1);save();render()}};$('main').append(b)}}
 function play(j){let a=db.songs[j];$('main').innerHTML='<h2>'+esc(a.title)+' · '+esc(a.key)+'</h2><div class=row><button id=roll class=go>滚动</button><input aria-label="速度" type=range min=5 max=90 value=30><button onclick="render()">歌单</button></div><pre>'+esc(a.text||'请在编辑里添加歌词')+'</pre>';let r=$('#roll'),p=$('pre'),on=false;r.onclick=()=>{on=!on;r.textContent=on?'暂停':'滚动';if(!on)return clearInterval(timer);if(p.scrollTop+p.clientHeight>=p.scrollHeight-1)p.scrollTop=0;let y=p.scrollTop;timer=setInterval(()=>{y+=+$('input').value/30;p.scrollTop=y;if(p.scrollTop+p.clientHeight>=p.scrollHeight-1)r.click()},1000/30)}}
 render()
+initVoice()
 </script></html>
